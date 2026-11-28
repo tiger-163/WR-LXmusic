@@ -1,0 +1,417 @@
+// husk 定制：下载任务引擎。仿桌面版：任务列表 + 串行队列 + 进度/状态更新。
+// 复用 musicExport 的文件名清洗、缓存取链与缓存音频拼接逻辑。
+import RNFS from 'react-native-fs'
+import { NativeModules } from 'react-native'
+import TrackPlayer from 'react-native-track-player'
+import { getMusicUrl } from '@/core/music'
+import { downloadFile, stopDownload } from '@/utils/fs'
+import { requestStoragePermission, toast } from '@/utils/tools'
+import playerState from '@/store/player/state'
+import { setNavActiveId } from '@/core/common'
+import { pop, popTo } from '@/navigation/utils'
+import commonState from '@/store/common/state'
+import {
+  addDownloadTasks,
+  getDownloadTask,
+  updateDownloadTask,
+  removeDownloadTask,
+} from '@/store/download/action'
+
+const CANCELLED = 'DOWNLOAD_TASK_CANCELLED'
+const DIR_NAME = 'WR:LXmusic'
+
+// 待跳转定位的任务 id（页面挂载时读取，避免事件先于页面监听发出）
+let pendingJumpId: string | null = null
+export const consumePendingJumpId = () => { const id = pendingJumpId; pendingJumpId = null; return id }
+const getExportDir = () => `${RNFS.ExternalStorageDirectoryPath}/Download/${DIR_NAME}`
+const sanitizeFileName = (name: string) => name.replace(/[\\/:*?"<>|]/g, '_').trim() || 'music'
+const getExt = (url: string, fallback: string) => {
+  const match = url.split(/[?#]/)[0].match(/\.([a-zA-Z0-9]{1,5})$/)
+  return match ? match[1].toLowerCase() : fallback
+}
+const ensureDir = async() => {
+  const downloadDir = `${RNFS.ExternalStorageDirectoryPath}/Download`
+  if (!await RNFS.exists(downloadDir)) await RNFS.mkdir(downloadDir)
+  const exportDir = getExportDir()
+  if (!await RNFS.exists(exportDir)) await RNFS.mkdir(exportDir)
+}
+const getTargetPath = async(baseName: string, ext: string) => {
+  const exportDir = getExportDir()
+  let path = `${exportDir}/${baseName}.${ext}`
+  let index = 1
+  while (await RNFS.exists(path)) {
+    path = `${exportDir}/${baseName} (${index++}).${ext}`
+  }
+  return path
+}
+const withTimeout = <T>(promise: Promise<T>, ms: number, message: string): Promise<T> => new Promise((resolve, reject) => {
+  const timer = setTimeout(() => reject(new Error(message)), ms)
+  promise.then(
+    value => { clearTimeout(timer); resolve(value) },
+    err => { clearTimeout(timer); reject(err) },
+  )
+})
+const showTip = (message: string) => toast(message, 'long', 'center')
+
+// 正在运行的任务 id -> RNFS jobId，用于暂停/取消
+const runningJobs = new Map<string, number>()
+// 串行队列
+let queue: Promise<void> = Promise.resolve()
+const pausedIds = new Set<string>()
+
+// husk 定制：下载失败重试（仿桌面版）——同一链接先重试一次，
+// 仍未成功则刷新链接并允许换源/换平台，累计 3 次尝试后判定失败
+const MAX_DOWNLOAD_RETRY = 2
+
+const delay = (ms: number) => new Promise<void>(resolve => { setTimeout(resolve, ms) })
+
+// 权限/磁盘类错误重试无意义，直接失败
+const isUnrecoverableError = (err: any) => /EACCES|EPERM|ENOSPC|EROFS|permission|not writable/i.test(String(err?.message ?? ''))
+
+const formatSize = (bytes: number) => {
+  if (!bytes) return '0B'
+  if (bytes >= 1024 * 1024) return `${(bytes / 1024 / 1024).toFixed(2)}MB`
+  return `${(bytes / 1024).toFixed(0)}KB`
+}
+
+const buildTask = (musicInfo: LX.Music.MusicInfo | LX.Download.ListItem, quality: LX.Quality | undefined): LX.Download.ListItem => {
+  const base = 'progress' in musicInfo ? musicInfo.metadata.musicInfo : musicInfo
+  return {
+    id: `${base.id}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    isComplate: false,
+    status: 'waiting',
+    statusText: global.i18n.t('download_status_waiting'),
+    downloaded: 0,
+    total: 0,
+    progress: 0,
+    speed: '',
+    metadata: {
+      musicInfo: base as LX.Music.MusicInfoOnline,
+      url: null,
+      quality: quality ?? '128k',
+      ext: 'mp3',
+      fileName: sanitizeFileName(`${base.name} - ${base.singer}`),
+      filePath: '',
+    },
+  }
+}
+
+// husk 定制：获取下载链接（仿桌面版 getUrl / handleRefreshUrl）
+// 先试该歌曲已换源的缓存信息（meta.toggleMusicInfo），失败再请求主歌曲并允许换源；
+// isRefresh 为 true 时忽略本地缓存的旧链接，重新向音源请求（链接过期时使用）
+const getDownloadUrl = async(task: LX.Download.ListItem, isRefresh = false): Promise<string> => {
+  const musicInfo = task.metadata.musicInfo
+  const toggleMusicInfo = musicInfo.meta.toggleMusicInfo
+  if (toggleMusicInfo) {
+    try {
+      const url = await getMusicUrl({
+        musicInfo: toggleMusicInfo,
+        quality: task.metadata.quality,
+        isRefresh,
+        allowToggleSource: false,
+        silentStatus: true,
+      })
+      if (url) return url
+    } catch (err: any) {
+      console.log('download toggle music url failed:', err?.message)
+    }
+  }
+  return getMusicUrl({
+    musicInfo,
+    quality: task.metadata.quality,
+    isRefresh,
+    allowToggleSource: true,
+    silentStatus: true,
+  })
+}
+
+// husk 定制：取链重试——备用脚本是串行切换的，整体耗时可能远超 15 秒，
+// 因此给足 90 秒；首次失败（含超时）会立即刷新链接并换源再试一次。
+const GET_URL_TIMEOUT = 90000
+const fetchDownloadUrl = async(task: LX.Download.ListItem, forceRefresh = false): Promise<string> => {
+  const id = task.id
+  const timeoutMsg = global.i18n.t('download_error_get_url_timeout')
+  if (!forceRefresh) {
+    try {
+      const url = await withTimeout(getDownloadUrl(task, false), GET_URL_TIMEOUT, timeoutMsg)
+      if (url) return url
+    } catch (err: any) {
+      console.warn('download get url failed, will refresh link:', err?.message)
+    }
+    updateDownloadTask(id, { statusText: global.i18n.t('download_status_refresh_url') })
+  }
+  return withTimeout(getDownloadUrl(task, true), GET_URL_TIMEOUT, timeoutMsg)
+}
+
+// husk 定制：下载结果校验——部分音源会以 HTTP 200 返回错误 JSON/HTML（或被运营商劫持），
+// 必须确认落盘的是真正的音频，否则会得到一个能"下载成功"但无法播放的文件
+const MIN_AUDIO_BYTES = 8 * 1024
+const validateDownloadedFile = async(filePath: string) => {
+  const stat = await RNFS.stat(filePath)
+  const size = Number(stat.size) || 0
+  if (size < MIN_AUDIO_BYTES) throw new Error(global.i18n.t('download_error_invalid_file'))
+  // 读取文件头，排除常见的错误响应体（JSON / HTML / XML）
+  const head = await RNFS.read(filePath, 64, 0, 'utf8')
+  const text = head.replace(/^\uFEFF/, '').trimStart()
+  if (/^[<{\[]/.test(text) || /^(\?xml|!doctype|html)/i.test(text)) {
+    throw new Error(global.i18n.t('download_error_invalid_file'))
+  }
+}
+
+// husk 定制：单次下载尝试——播放器已缓存则直接拼接缓存，否则用 RNFS 下载
+const downloadOnce = async(id: string, url: string, filePath: string) => {
+  let exportedFromCache = false
+  try {
+    if (await TrackPlayer.isCached(url)) {
+      updateDownloadTask(id, { statusText: global.i18n.t('download_status_copying') })
+      const nativeTrackPlayer = (NativeModules as any).TrackPlayerModule
+      await nativeTrackPlayer.exportCachedAudio(url, filePath)
+      exportedFromCache = true
+      await validateDownloadedFile(filePath)
+    }
+  } catch (cacheErr) {
+    console.warn('export from cache failed, fallback download:', cacheErr)
+    exportedFromCache = false
+    if (await RNFS.exists(filePath)) await RNFS.unlink(filePath)
+  }
+  if (exportedFromCache) return
+
+  updateDownloadTask(id, { statusText: global.i18n.t('download_status_downloading') })
+  const { jobId, promise } = downloadFile(url, filePath, {
+    progress: res => {
+      const total = res.contentLength || 0
+      const done = res.bytesWritten || 0
+      const progress = total ? Math.min(100, Math.round(done / total * 100)) : 0
+      updateDownloadTask(id, {
+        progress, downloaded: done, total,
+        statusText: `${progress}% · ${formatSize(done)}/${formatSize(total)}`,
+      })
+    },
+  })
+  runningJobs.set(id, jobId)
+  try {
+    const result = await withTimeout(promise, 300000, global.i18n.t('download_error_timeout'))
+    if (result.statusCode < 200 || result.statusCode >= 300) throw new Error(`HTTP ${result.statusCode}`)
+    await validateDownloadedFile(filePath)
+  } finally {
+    runningJobs.delete(id)
+  }
+}
+
+// 执行单个任务
+const runTask = async(task: LX.Download.ListItem) => {
+  const id = task.id
+  if (pausedIds.has(id)) return
+  updateDownloadTask(id, { status: 'run', statusText: global.i18n.t('download_status_running') })
+  // 本次任务实际写入的文件路径（store 更新会替换对象，不能依赖 task.metadata）
+  let currentPath: string | null = null
+
+  try {
+    let granted: boolean | null = false
+    try { granted = await requestStoragePermission() } catch (err) { console.warn('download permission error:', err) }
+
+    try {
+      await ensureDir()
+    } catch (dirErr) {
+      if (!granted) throw new Error(global.i18n.t('music_export_no_permission'))
+      throw dirErr
+    }
+
+    const base = task.metadata.musicInfo as LX.Music.MusicInfo
+
+    if (base.source === 'local') {
+      const localInfo = base as LX.Music.MusicInfoLocal
+      const sourcePath = localInfo.meta.filePath
+      if (!sourcePath || !await RNFS.exists(sourcePath)) throw new Error(global.i18n.t('download_error_source'))
+      const ext = sanitizeFileName(localInfo.meta.ext || getExt(sourcePath, 'mp3'))
+      const localPath = await getTargetPath(task.metadata.fileName, ext)
+      await RNFS.copyFile(sourcePath, localPath)
+      updateDownloadTask(id, {
+        status: 'completed', isComplate: true, progress: 100,
+        statusText: global.i18n.t('download_status_completed'),
+        metadata: { ...task.metadata, filePath: localPath, ext: ext as LX.Download.FileExt },
+      })
+      return
+    }
+
+    // husk 定制：重试时复用上次的保存路径——先清掉上一次失败留下的残缺文件，
+    // 否则 getTargetPath 会另存为 "歌名 (1).m4a"，越点重试文件越多
+    if (task.metadata.filePath) {
+      try {
+        if (await RNFS.exists(task.metadata.filePath)) await RNFS.unlink(task.metadata.filePath)
+      } catch (unlinkErr) { console.warn('remove previous file failed:', unlinkErr) }
+    }
+
+    // 取链（内部自带超时与换源重试）
+    updateDownloadTask(id, { statusText: global.i18n.t('download_status_getting_url') })
+    let url = await fetchDownloadUrl(task)
+    if (!url) throw new Error(global.i18n.t('download_error_empty_url'))
+    const fallbackExt = task.metadata.quality.startsWith('flac') ? 'flac' : 'mp3'
+    let ext = getExt(url, fallbackExt)
+    let finalPath = await getTargetPath(task.metadata.fileName, ext)
+    currentPath = finalPath
+    updateDownloadTask(id, { metadata: { ...task.metadata, url, filePath: finalPath, ext: ext as LX.Download.FileExt } })
+
+    // husk 定制：下载失败重试（仿桌面版）——同链接重试一次，再刷新链接换源重试
+    let retryNum = 0
+    for (;;) {
+      try {
+        await downloadOnce(id, url, finalPath)
+        break
+      } catch (attemptErr: any) {
+        runningJobs.delete(id)
+        if (attemptErr?.message === CANCELLED || pausedIds.has(id)) throw attemptErr
+        if (isUnrecoverableError(attemptErr)) throw attemptErr
+
+        retryNum++
+        console.warn(`download attempt ${retryNum} failed:`, attemptErr?.message)
+        if (retryNum > MAX_DOWNLOAD_RETRY) throw attemptErr
+
+        // 清掉本次残留的半成品/错误文件，避免下次写入损坏文件
+        try {
+          if (await RNFS.exists(finalPath)) await RNFS.unlink(finalPath)
+        } catch (unlinkErr) { console.warn('remove partial file failed:', unlinkErr) }
+
+        if (retryNum < MAX_DOWNLOAD_RETRY) {
+          // 桌面版同款：先按原链接重试一次
+          updateDownloadTask(id, { statusText: global.i18n.t('download_status_retrying') })
+          await delay(1000)
+          if (pausedIds.has(id)) throw new Error(CANCELLED)
+        } else {
+          // 桌面版同款：链接失效 → 刷新链接（忽略缓存旧链接，允许换源/换平台）
+          updateDownloadTask(id, { statusText: global.i18n.t('download_status_refresh_url') })
+          const refreshedUrl = await fetchDownloadUrl(task, true)
+          if (!refreshedUrl) throw attemptErr
+          const refreshedExt = getExt(refreshedUrl, fallbackExt)
+          if (refreshedExt !== ext) {
+            ext = refreshedExt
+            finalPath = await getTargetPath(task.metadata.fileName, ext)
+            currentPath = finalPath
+          }
+          url = refreshedUrl
+          updateDownloadTask(id, {
+            progress: 0, downloaded: 0, total: 0,
+            metadata: { ...task.metadata, url, filePath: finalPath, ext: ext as LX.Download.FileExt },
+          })
+        }
+      }
+    }
+
+    updateDownloadTask(id, {
+      status: 'completed', isComplate: true, progress: 100,
+      statusText: global.i18n.t('download_status_completed'),
+      metadata: { ...task.metadata, url, filePath: finalPath, ext: ext as LX.Download.FileExt },
+    })
+  } catch (err: any) {
+    runningJobs.delete(id)
+    if (err?.message === CANCELLED || pausedIds.has(id)) {
+      updateDownloadTask(id, { status: 'waiting', statusText: global.i18n.t('download_status_waiting') })
+      return
+    }
+    console.warn('download task failed:', err)
+    // husk 定制：失败时删掉残缺/无效文件，避免留下错误的音频文件占空间
+    if (currentPath) {
+      try {
+        if (await RNFS.exists(currentPath)) await RNFS.unlink(currentPath)
+      } catch (unlinkErr) { console.warn('remove failed file error:', unlinkErr) }
+    }
+    updateDownloadTask(id, {
+      status: 'error', isComplate: false,
+      progress: 0, downloaded: 0, total: 0,
+      statusText: global.i18n.t('download_status_failed', { msg: err?.message ?? 'unknown' }),
+    })
+  }
+}
+
+const enqueue = (task: LX.Download.ListItem) => {
+  queue = queue.then(async() => {
+    await runTask(task)
+  }, async() => {
+    await runTask(task)
+  })
+}
+
+// husk 定制：下载时若身处播放详情页，需要先关闭它（它是覆盖在主页之上的独立页面），
+// 否则 setNavActiveId 只切换了底层主页标签，用户看到的仍是播放详情页，感觉"没有跳转"。
+const closePlayDetailIfOpen = () => {
+  const playDetailId = commonState.componentIds.playDetail
+  if (!playDetailId) return
+  const homeId = commonState.componentIds.home
+  // 直接返回主页，保证底层下载页可见（播放详情页上方可能还有其他堆叠页面）
+  if (homeId) void popTo(homeId).catch(() => { void pop(playDetailId).catch(() => {}) })
+  else void pop(playDetailId).catch(() => {})
+}
+
+// 添加歌曲到下载队列；下载完成后可选跳转到下载管理页
+export const downloadMusic = (musicInfos: LX.Music.MusicInfo[], quality?: LX.Quality, jumpToDownload = true) => {
+  console.log('[HUSK-DL] downloadMusic called, musicInfos =', musicInfos.length, ', quality =', quality, ', jump =', jumpToDownload)
+  if (!musicInfos.length) return
+  const tasks = musicInfos.map(info => buildTask(info, quality))
+  addDownloadTasks(tasks)
+  tasks.forEach(task => enqueue(task))
+  if (jumpToDownload) {
+    // husk 定制：先关闭播放详情页，再切到底层主页的下载标签
+    closePlayDetailIfOpen()
+    pendingJumpId = tasks[0].id
+    setNavActiveId('nav_download')
+    // husk 定制：延迟发出跳转定位事件，等下载页挂载并注册监听后再定位
+    setTimeout(() => {
+      global.state_event.downloadJumpRequested(tasks[0].id)
+    }, 100)
+    showTip(global.i18n.t('download_added_tip', { count: tasks.length }))
+  }
+}
+
+// 兼容原播放页单曲下载入口
+export const exportCurrentMusic = (quality?: LX.Quality) => {
+  const raw = playerState.playMusicInfo.musicInfo
+  const info = raw ? ('progress' in raw ? raw.metadata.musicInfo : raw) : null
+  console.log('[HUSK-DL] exportCurrentMusic called, quality =', quality, ', info =', info ? JSON.stringify({ id: info.id, name: info.name, source: info.source }) : null)
+  if (!info) { showTip(global.i18n.t('music_export_no_music')); return }
+  downloadMusic([info], quality, true)
+}
+
+export const pauseTask = (id: string) => {
+  pausedIds.add(id)
+  const jobId = runningJobs.get(id)
+  if (jobId != null) {
+    // RNFS stopDownload 会让 promise reject；runTask 中识别取消
+    stopDownload(jobId)
+    runningJobs.delete(id)
+  }
+  updateDownloadTask(id, { status: 'pause', statusText: global.i18n.t('download_status_paused') })
+}
+
+export const resumeTask = (id: string) => {
+  pausedIds.delete(id)
+  const task = getDownloadTask(id)
+  if (!task) return
+  updateDownloadTask(id, { status: 'waiting', statusText: global.i18n.t('download_status_waiting') })
+  enqueue(task)
+}
+
+export const retryTask = (id: string) => {
+  pausedIds.delete(id)
+  const task = getDownloadTask(id)
+  if (!task) return
+  updateDownloadTask(id, {
+    status: 'waiting', isComplate: false, progress: 0, downloaded: 0,
+    statusText: global.i18n.t('download_status_waiting'),
+  })
+  enqueue(task)
+}
+
+export const removeTask = (id: string) => {
+  const jobId = runningJobs.get(id)
+  if (jobId != null) { stopDownload(jobId); runningJobs.delete(id) }
+  pausedIds.delete(id)
+  removeDownloadTask(id)
+}
+
+// 显示已下载文件的保存路径
+export const showTaskFilePath = async(id: string) => {
+  const task = getDownloadTask(id)
+  if (!task?.metadata.filePath) return
+  if (!await RNFS.exists(task.metadata.filePath)) { showTip(global.i18n.t('download_error_source')); return }
+  showTip(task.metadata.filePath)
+}
