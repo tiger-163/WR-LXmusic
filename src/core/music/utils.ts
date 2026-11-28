@@ -313,20 +313,13 @@ export const handleGetOnlineMusicUrl = async({ musicInfo, quality, onToggleSourc
   }).catch(async(err: any) => {
     console.log(err)
     if (!allowToggleSource || err.message == requestMsg.tooManyRequests) throw err
-    onToggleSource()
-    // husk 定制：先按用户配置的顺序尝试备用音源脚本列表
-    let backupResult: BackupUrlResult | null = null
+    // husk 定制：换源顺序与上游保持一致——先走原版「搜索并匹配其他平台」的换源流程，
+    // 只有原版流程也失败时，才回退到用户配置的备用音源脚本列表。
+    let otherSourceResult: { url: string, musicInfo: LX.Music.MusicInfoOnline, quality: LX.Quality, isFromCache: boolean } | null = null
     try {
-      backupResult = await tryGetUrlFromBackupSources({ musicInfo, quality, isRefresh, silentStatus })
-    } catch (backupErr) {
-      console.log('backup source flow error:', backupErr)
-    }
-    if (backupResult) return backupResult
-    // eslint-disable-next-line @typescript-eslint/promise-function-async
-    return getOtherSource(musicInfo).then(otherSource => {
-      // console.log('find otherSource', otherSource.length)
+      const otherSource = await getOtherSource(musicInfo)
       if (otherSource.length) {
-        return getOnlineOtherSourceMusicUrl({
+        otherSourceResult = await getOnlineOtherSourceMusicUrl({
           musicInfos: [...otherSource],
           onToggleSource,
           quality,
@@ -334,8 +327,20 @@ export const handleGetOnlineMusicUrl = async({ musicInfo, quality, onToggleSourc
           retryedSource: [musicInfo.source],
         })
       }
-      throw err
-    })
+    } catch (toggleErr: any) {
+      if (toggleErr?.message == requestMsg.tooManyRequests) throw toggleErr
+      console.log('upstream toggle source failed, fallback to backup sources:', toggleErr?.message)
+    }
+    if (otherSourceResult) return otherSourceResult
+    // husk 定制：原版换源失败后，再按用户配置的顺序尝试备用音源脚本列表
+    let backupResult: BackupUrlResult | null = null
+    try {
+      backupResult = await tryGetUrlFromBackupSources({ musicInfo, quality, isRefresh, silentStatus })
+    } catch (backupErr) {
+      console.log('backup source flow error:', backupErr)
+    }
+    if (backupResult) return backupResult
+    throw err
   })
 }
 

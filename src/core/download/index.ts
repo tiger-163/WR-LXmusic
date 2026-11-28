@@ -99,7 +99,8 @@ const buildTask = (musicInfo: LX.Music.MusicInfo | LX.Download.ListItem, quality
 // husk 定制：获取下载链接（仿桌面版 getUrl / handleRefreshUrl）
 // 先试该歌曲已换源的缓存信息（meta.toggleMusicInfo），失败再请求主歌曲并允许换源；
 // isRefresh 为 true 时忽略本地缓存的旧链接，重新向音源请求（链接过期时使用）
-const getDownloadUrl = async(task: LX.Download.ListItem, isRefresh = false): Promise<string> => {
+// 同时回传实际取到链接的 musicInfo，便于下载层判断是否发生了换源
+const getDownloadUrl = async(task: LX.Download.ListItem, isRefresh = false): Promise<{ url: string, musicInfo: LX.Music.MusicInfoOnline }> => {
   const musicInfo = task.metadata.musicInfo
   const toggleMusicInfo = musicInfo.meta.toggleMusicInfo
   if (toggleMusicInfo) {
@@ -111,30 +112,35 @@ const getDownloadUrl = async(task: LX.Download.ListItem, isRefresh = false): Pro
         allowToggleSource: false,
         silentStatus: true,
       })
-      if (url) return url
+      if (url) return { url, musicInfo: toggleMusicInfo as LX.Music.MusicInfoOnline }
     } catch (err: any) {
       console.log('download toggle music url failed:', err?.message)
     }
   }
-  return getMusicUrl({
+  // husk 定制：onToggleSource 会回传换源后真正命中的歌曲信息，
+  // 用于识别"已换源"，避免把原曲信息套到换源后的链接上
+  let toggledInfo: LX.Music.MusicInfoOnline | null = null
+  const url = await getMusicUrl({
     musicInfo,
     quality: task.metadata.quality,
     isRefresh,
     allowToggleSource: true,
     silentStatus: true,
+    onToggleSource: (info) => { if (info) toggledInfo = info },
   })
+  return { url, musicInfo: toggledInfo ?? musicInfo }
 }
 
 // husk 定制：取链重试——备用脚本是串行切换的，整体耗时可能远超 15 秒，
 // 因此给足 90 秒；首次失败（含超时）会立即刷新链接并换源再试一次。
 const GET_URL_TIMEOUT = 90000
-const fetchDownloadUrl = async(task: LX.Download.ListItem, forceRefresh = false): Promise<string> => {
+const fetchDownloadUrl = async(task: LX.Download.ListItem, forceRefresh = false): Promise<{ url: string, musicInfo: LX.Music.MusicInfoOnline }> => {
   const id = task.id
   const timeoutMsg = global.i18n.t('download_error_get_url_timeout')
   if (!forceRefresh) {
     try {
-      const url = await withTimeout(getDownloadUrl(task, false), GET_URL_TIMEOUT, timeoutMsg)
-      if (url) return url
+      const res = await withTimeout(getDownloadUrl(task, false), GET_URL_TIMEOUT, timeoutMsg)
+      if (res?.url) return res
     } catch (err: any) {
       console.warn('download get url failed, will refresh link:', err?.message)
     }
@@ -159,6 +165,8 @@ const validateDownloadedFile = async(filePath: string) => {
 }
 
 // husk 定制：单次下载尝试——播放器已缓存则直接拼接缓存，否则用 RNFS 下载
+// 注意：filePath 必须由调用方显式传入当前有效路径，不能读 task.metadata.filePath，
+// 因为 updateDownloadTask 每次都会生成新对象，task 只是创建时的快照（旧路径）
 const downloadOnce = async(id: string, url: string, filePath: string) => {
   let exportedFromCache = false
   try {
@@ -172,11 +180,15 @@ const downloadOnce = async(id: string, url: string, filePath: string) => {
   } catch (cacheErr) {
     console.warn('export from cache failed, fallback download:', cacheErr)
     exportedFromCache = false
+    // husk 定制：缓存导出失败时清掉可能残留的半成品，且必须用本次的 filePath
     if (await RNFS.exists(filePath)) await RNFS.unlink(filePath)
   }
   if (exportedFromCache) return
 
-  updateDownloadTask(id, { statusText: global.i18n.t('download_status_downloading') })
+  updateDownloadTask(id, {
+    statusText: global.i18n.t('download_status_downloading'),
+    progress: 0, downloaded: 0, total: 0,
+  })
   const { jobId, promise } = downloadFile(url, filePath, {
     progress: res => {
       const total = res.contentLength || 0
@@ -244,18 +256,29 @@ const runTask = async(task: LX.Download.ListItem) => {
 
     // 取链（内部自带超时与换源重试）
     updateDownloadTask(id, { statusText: global.i18n.t('download_status_getting_url') })
-    let url = await fetchDownloadUrl(task)
-    if (!url) throw new Error(global.i18n.t('download_error_empty_url'))
+    const first = await fetchDownloadUrl(task)
+    if (!first?.url) throw new Error(global.i18n.t('download_error_empty_url'))
+    let url = first.url
+    // husk 定制：记录实际取到链接的歌曲信息（换源后可能已不是原曲），
+    // 后续刷新链接时以此为基础，避免把原曲信息套到换源后的链接上
+    let currentMusicInfo = first.musicInfo
     const fallbackExt = task.metadata.quality.startsWith('flac') ? 'flac' : 'mp3'
     let ext = getExt(url, fallbackExt)
     let finalPath = await getTargetPath(task.metadata.fileName, ext)
     currentPath = finalPath
-    updateDownloadTask(id, { metadata: { ...task.metadata, url, filePath: finalPath, ext: ext as LX.Download.FileExt } })
+    updateDownloadTask(id, {
+      progress: 0, downloaded: 0, total: 0,
+      metadata: { ...task.metadata, musicInfo: currentMusicInfo, url, filePath: finalPath, ext: ext as LX.Download.FileExt },
+    })
 
     // husk 定制：下载失败重试（仿桌面版）——同链接重试一次，再刷新链接换源重试
     let retryNum = 0
     for (;;) {
       try {
+        // husk 定制：显式传当前路径。不能用 task.metadata.filePath——
+        // task 是任务创建时的快照，updateDownloadTask 每次都会换新对象，
+        // 读旧路径会导致：1) 清错文件；2) 写入与状态记录不一致的路径；
+        // 3) 重试时 getTargetPath 另存为 "歌名 (1).xxx"，进度回到 1%
         await downloadOnce(id, url, finalPath)
         break
       } catch (attemptErr: any) {
@@ -280,27 +303,30 @@ const runTask = async(task: LX.Download.ListItem) => {
         } else {
           // 桌面版同款：链接失效 → 刷新链接（忽略缓存旧链接，允许换源/换平台）
           updateDownloadTask(id, { statusText: global.i18n.t('download_status_refresh_url') })
-          const refreshedUrl = await fetchDownloadUrl(task, true)
-          if (!refreshedUrl) throw attemptErr
-          const refreshedExt = getExt(refreshedUrl, fallbackExt)
+          const refreshed = await fetchDownloadUrl({ ...task, metadata: { ...task.metadata, musicInfo: currentMusicInfo } }, true)
+          if (!refreshed?.url) throw attemptErr
+          currentMusicInfo = refreshed.musicInfo
+          url = refreshed.url
+          const refreshedExt = getExt(url, fallbackExt)
           if (refreshedExt !== ext) {
+            // husk 定制：扩展名变化说明换了文件类型，需要迁移保存路径。
+            // 先按原基名申请新路径（此时旧路径已被上面清掉，不会再产生 "歌名 (1)"）
             ext = refreshedExt
             finalPath = await getTargetPath(task.metadata.fileName, ext)
             currentPath = finalPath
           }
-          url = refreshedUrl
           updateDownloadTask(id, {
             progress: 0, downloaded: 0, total: 0,
-            metadata: { ...task.metadata, url, filePath: finalPath, ext: ext as LX.Download.FileExt },
+            metadata: { ...task.metadata, musicInfo: currentMusicInfo, url, filePath: finalPath, ext: ext as LX.Download.FileExt },
           })
         }
       }
     }
 
     updateDownloadTask(id, {
-      status: 'completed', isComplate: true, progress: 100,
+      status: 'completed', isComplate: true, progress: 100, downloaded: 0, total: 0,
       statusText: global.i18n.t('download_status_completed'),
-      metadata: { ...task.metadata, url, filePath: finalPath, ext: ext as LX.Download.FileExt },
+      metadata: { ...task.metadata, musicInfo: currentMusicInfo, url, filePath: finalPath, ext: ext as LX.Download.FileExt },
     })
   } catch (err: any) {
     runningJobs.delete(id)
