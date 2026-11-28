@@ -14,6 +14,8 @@ import com.husk.lxmusic.crypto.CryptoPackage;
 import com.husk.lxmusic.lyric.LyricPackage;
 import com.husk.lxmusic.userApi.UserApiPackage;
 import com.husk.lxmusic.utils.UtilsPackage;
+// husk 定制：zip 解压模块（批量导入自定义音源）
+import com.husk.lxmusic.zip.ZipPackage;
 
 public class MainApplication extends NavigationApplication {
 
@@ -35,6 +37,8 @@ public class MainApplication extends NavigationApplication {
           packages.add(new UtilsPackage());
           packages.add(new CryptoPackage());
           packages.add(new UserApiPackage());
+          // husk 定制：zip 解压模块（批量导入自定义音源）
+          packages.add(new ZipPackage());
           return packages;
         }
 

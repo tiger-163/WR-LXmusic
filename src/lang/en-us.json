@@ -578,5 +578,14 @@
   "download_action_path": "Path",
   "download_clear_completed": "Clear completed",
   "nav_download": "Downloads",
-  "download_action_batch": "Download"
+  "download_action_batch": "Download",
+  "setting_basic_source_edit_btn": "Manage Sources",
+  "setting_basic_backup_source_edit_btn": "Set Backup",
+  "setting_basic_backup_source_empty": "Not enabled",
+  "setting_basic_source_batch_import": "Batch Import",
+  "user_api_btn_import_zip": "Batch import from zip",
+  "user_api_import_zip_desc": "Select a zip archive containing source scripts",
+  "user_api_import_zip_empty": "No .js source script found in the archive",
+  "user_api_import_zip_failed": "Unzip failed: {message}",
+  "user_api_import_zip_result": "Batch import done: {success} succeeded, {failed} failed"
 }

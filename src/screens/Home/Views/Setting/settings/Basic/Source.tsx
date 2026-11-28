@@ -1,9 +1,10 @@
-import { memo, useCallback, useMemo, useRef } from 'react'
+import { memo, useCallback, useMemo, useRef, useState } from 'react'
 
-import { View } from 'react-native'
+import { ScrollView, View } from 'react-native'
 
 import SubTitle from '../../components/SubTitle'
 import CheckBox from '@/components/common/CheckBox'
+import Dialog, { type DialogType } from '@/components/common/Dialog'
 import { createStyle } from '@/utils/tools'
 import { setApiSource } from '@/core/apiSource'
 import { useI18n } from '@/lang'
@@ -55,6 +56,7 @@ const Item = ({ id, name, desc, statusLabel, change }: {
 
 export default memo(() => {
   const t = useI18n()
+  const theme = useTheme()
   const list = useMemo(() => apiSourceList.map(s => ({
     // @ts-expect-error
     name: t(`setting_basic_source_${s.id}`) || s.name,
@@ -90,24 +92,73 @@ export default memo(() => {
     })
   }, [userApiListRaw, apiStatus, apiSourceSetting, t])
 
+  /* husk 定制：设置页默认折叠自定义源列表，点击按钮后在弹窗中显示编辑界面 */
   const modalRef = useRef<UserApiEditModalType>(null)
-  const handleShow = () => {
+  const [visible, setVisible] = useState(false)
+  const dialogRef = useRef<DialogType>(null)
+
+  const handleShow = useCallback(() => {
+    setVisible(true)
+    requestAnimationFrame(() => {
+      dialogRef.current?.setVisible(true)
+    })
+  }, [])
+  const handleHide = useCallback(() => {
+    dialogRef.current?.setVisible(false)
+  }, [])
+  const handleShowManage = useCallback(() => {
     modalRef.current?.show()
-  }
+  }, [])
+
+  // 折叠状态下展示当前正在使用的源，避免"看不到状态"
+  const currentSourceName = useMemo(() => {
+    const target = userApiList.find(api => api.id == apiSourceSetting)
+    if (target) return `${target.name}${target.statusLabel}`
+    const builtin = list.find(item => item.id == apiSourceSetting)
+    return builtin ? builtin.name : apiSourceSetting
+  }, [userApiList, list, apiSourceSetting])
 
   return (
     <SubTitle title={t('setting_basic_source')}>
-      <View style={styles.list}>
-        {
-          list.map(({ id, name }) => <Item name={name} id={id} key={id} change={setApiSourceId} />)
-        }
-        {
-          userApiList.map(({ id, name, desc, statusLabel }) => <Item name={name} desc={desc} statusLabel={statusLabel} id={id} key={id} change={setApiSourceId} />)
-        }
+      {/* husk 定制：默认折叠，仅显示当前音源 + 操作按钮 */}
+      <View style={styles.collapsedRow}>
+        <Text style={styles.collapsedText} numberOfLines={1} color={theme['c-600']} size={13}>
+          {currentSourceName}
+        </Text>
+        <Button style={styles.collapsedBtn} onPress={handleShow}>
+          {t('setting_basic_source_edit_btn')}
+        </Button>
       </View>
+      {/* husk 定制：自定义源管理（导入/导出/删除）走原有弹窗 */}
       <View style={styles.btn}>
-        <Button onPress={handleShow}>{t('setting_basic_source_user_api_btn')}</Button>
+        <Button onPress={handleShowManage}>{t('setting_basic_source_user_api_btn')}</Button>
       </View>
+      {
+        visible
+          ? (
+              <Dialog ref={dialogRef} bgHide={false}>
+                <View style={styles.dialogContent}>
+                  <Text size={16} style={styles.dialogTitle}>{t('setting_basic_source')}</Text>
+                  <ScrollView style={styles.dialogScroll} keyboardShouldPersistTaps="handled">
+                    <View style={styles.list}>
+                      {
+                        list.map(({ id, name }) => <Item name={name} id={id} key={id} change={setApiSourceId} />)
+                      }
+                      {
+                        userApiList.map(({ id, name, desc, statusLabel }) => <Item name={name} desc={desc} statusLabel={statusLabel} id={id} key={id} change={setApiSourceId} />)
+                      }
+                    </View>
+                  </ScrollView>
+                </View>
+                <View style={styles.dialogBtns}>
+                  <Button style={{ ...styles.btn, backgroundColor: theme['c-button-background'] }} onPress={handleHide}>
+                    <Text size={14} color={theme['c-button-font']}>{t('close')}</Text>
+                  </Button>
+                </View>
+              </Dialog>
+            )
+          : null
+      }
       <UserApiEditModal ref={modalRef} />
     </SubTitle>
   )
@@ -121,8 +172,48 @@ const styles = createStyle({
     // flexWrap: 'wrap',
   },
   btn: {
-    marginTop: 10,
+    flex: 1,
+    padding: 10,
+    alignItems: 'center',
+    borderRadius: 4,
+    marginRight: 15,
+  },
+  // husk 定制：折叠态行
+  collapsedRow: {
     flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  collapsedText: {
+    flexGrow: 1,
+    flexShrink: 1,
+    marginRight: 8,
+  },
+  collapsedBtn: {
+    flexGrow: 0,
+    flexShrink: 0,
+  },
+  // husk 定制：弹窗
+  dialogContent: {
+    flexShrink: 1,
+    paddingHorizontal: 8,
+    paddingTop: 15,
+    paddingBottom: 10,
+    flexDirection: 'column',
+  },
+  dialogTitle: {
+    marginBottom: 15,
+    textAlign: 'center',
+  },
+  dialogScroll: {
+    flexGrow: 0,
+    flexShrink: 1,
+  },
+  dialogBtns: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    paddingBottom: 15,
+    paddingLeft: 15,
   },
   sourceLabel: {
 

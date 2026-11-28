@@ -578,5 +578,14 @@
   "download_action_path": "路徑",
   "download_clear_completed": "清除已完成",
   "nav_download": "下載管理",
-  "download_action_batch": "下載"
+  "download_action_batch": "下載",
+  "setting_basic_source_edit_btn": "管理音源",
+  "setting_basic_backup_source_edit_btn": "設定備用源",
+  "setting_basic_backup_source_empty": "未啟用",
+  "setting_basic_source_batch_import": "批次匯入",
+  "user_api_btn_import_zip": "從壓縮包批次匯入",
+  "user_api_import_zip_desc": "請選擇包含音源腳本的 zip 壓縮包",
+  "user_api_import_zip_empty": "壓縮包內未找到 .js 音源腳本",
+  "user_api_import_zip_failed": "解壓失敗：{message}",
+  "user_api_import_zip_result": "批次匯入完成：成功 {success} 個，失敗 {failed} 個"
 }
