@@ -587,5 +587,6 @@
   "user_api_import_zip_desc": "請選擇包含音源腳本的 zip 壓縮包",
   "user_api_import_zip_empty": "壓縮包內未找到 .js 音源腳本",
   "user_api_import_zip_failed": "解壓失敗：{message}",
-  "user_api_import_zip_result": "批次匯入完成：成功 {success} 個，失敗 {failed} 個"
+  "user_api_import_zip_result": "批次匯入完成：成功 {success} 個，失敗 {failed} 個",
+  "version_tip_need_install_permission": "系統未授予「安裝未知應用」權限，已為你開啟設定頁。請允許後返回應用重試安裝。"
 }

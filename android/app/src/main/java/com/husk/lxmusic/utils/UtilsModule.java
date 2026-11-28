@@ -173,6 +173,39 @@ public class UtilsModule extends ReactContextBaseJavaModule {
     }
   }
 
+  // husk 定制：查询是否已获得「安装未知应用」权限（Android 8.0+ 必须由用户手动开启）
+  @ReactMethod
+  public void canInstallPackages(Promise promise) {
+    try {
+      if (Build.VERSION.SDK_INT >= 26) {
+        promise.resolve(reactContext.getPackageManager().canRequestPackageInstalls());
+      } else {
+        promise.resolve(true);
+      }
+    } catch (Exception e) {
+      Log.e("Utils", "canInstallPackages exception: " + e.getMessage(), e);
+      // 查询失败时不要阻断安装流程，交给系统去判断
+      promise.resolve(true);
+    }
+  }
+
+  // husk 定制：跳转到本应用的「安装未知应用」授权页面
+  @ReactMethod
+  public void openInstallPermissionSettings(Promise promise) {
+    try {
+      if (Build.VERSION.SDK_INT >= 26) {
+        Intent intent = new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES);
+        intent.setData(Uri.parse("package:" + reactContext.getPackageName()));
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        reactContext.startActivity(intent);
+      }
+      promise.resolve(null);
+    } catch (Exception e) {
+      Log.e("Utils", "openInstallPermissionSettings exception: " + e.getMessage(), e);
+      promise.reject("Utils", e.getMessage());
+    }
+  }
+
   @ReactMethod
   public void screenkeepAwake() {
     // https://github.com/corbt/react-native-keep-awake/blob/master/android/src/main/java/com/corbt/keepawake/KCKeepAwake.java

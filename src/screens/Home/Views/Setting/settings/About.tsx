@@ -11,46 +11,35 @@ import { useI18n } from '@/lang'
 import Text from '@/components/common/Text'
 import { showPactModal } from '@/core/common'
 
-// const qqGroupUrl = 'mqqopensdkapi://bizAgent/qm/qr?url=http%3A%2F%2Fqm.qq.com%2Fcgi-bin%2Fqm%2Fqr%3Ffrom%3Dapp%26p%3Dandroid%26jump_from%3Dwebapi%26k%3Du1zyxek8roQAwic44nOkBXtG9CfbAxFw'
-// const qqGroupUrl2 = 'mqqopensdkapi://bizAgent/qm/qr?url=http%3A%2F%2Fqm.qq.com%2Fcgi-bin%2Fqm%2Fqr%3Ffrom%3Dapp%26p%3Dandroid%26jump_from%3Dwebapi%26k%3D-l4kNZ2bPQAuvfCQFFhl1UoibvF5wcrQ'
-// const qqGroupWebUrl = 'https://qm.qq.com/cgi-bin/qm/qr?k=jRZkyFSZ4FmUuTHA3P_RAXbbUO_Rrn5e&jump_from=webapi'
-// const qqGroupWebUrl2 = 'https://qm.qq.com/cgi-bin/qm/qr?k=HPNJEfrZpBZ9T8szYWbe2d5JrAAeOt_l&jump_from=webapi'
+// husk 定制：本项目（手表重置版）仓库地址
+const FORK_REPO = 'https://github.com/tiger-163/WR-LXmusic'
+// 上游原版仓库地址
+const UPSTREAM_REPO = 'https://github.com/lyswhut/lx-music-mobile'
 
 export default memo(() => {
   const theme = useTheme()
   const t = useI18n()
-  const openHomePage = () => {
-    void openUrl('https://github.com/lyswhut/lx-music-mobile#readme')
+  const openForkRepo = () => {
+    void openUrl(FORK_REPO)
   }
-  const openIssuePage = () => {
-    void openUrl('https://github.com/lyswhut/lx-music-mobile/issues?q=is%3Aissue+')
+  const openForkReleasePage = () => {
+    void openUrl(`${FORK_REPO}/releases`)
   }
-  const openGHReleasePage = () => {
-    void openUrl('https://github.com/lyswhut/lx-music-mobile/releases')
+  const openForkIssuePage = () => {
+    void openUrl(`${FORK_REPO}/issues`)
+  }
+  const openUpstreamRepo = () => {
+    void openUrl(`${UPSTREAM_REPO}#readme`)
   }
   const openFAQPage = () => {
     void openUrl('https://lyswhut.github.io/lx-music-doc/mobile/faq')
   }
-  // const openIssuesPage = () => {
-  //   openUrl('https://github.com/lyswhut/lx-music-mobile/issues')
-  // }
   const openPactModal = () => {
     showPactModal()
   }
   const openPartPage = () => {
-    void openUrl('https://github.com/lyswhut/lx-music-mobile#%E9%A1%B9%E7%9B%AE%E5%8D%8F%E8%AE%AE')
+    void openUrl(`${UPSTREAM_REPO}#%E9%A1%B9%E7%9B%AE%E5%8D%8F%E8%AE%AE`)
   }
-
-  // const goToQQGroup = () => {
-  //   openUrl(qqGroupUrl).catch(() => {
-  //     void openUrl(qqGroupWebUrl)
-  //   })
-  // }
-  // const goToQQGroup2 = () => {
-  //   openUrl(qqGroupUrl2).catch(() => {
-  //     void openUrl(qqGroupWebUrl2)
-  //   })
-  // }
 
   const textLinkStyle = {
     ...styles.text,
@@ -63,14 +52,20 @@ export default memo(() => {
   return (
     <Section title={t('setting_about')}>
       <View style={styles.part}>
-        <Text style={styles.text} >本软件完全免费，代码已开源。开源地址：</Text>
-        <TouchableOpacity onPress={openHomePage}>
-          <Text style={textLinkStyle}>https://github.com/lyswhut/lx-music-mobile</Text>
+        <Text style={styles.text} >本软件完全免费，代码已开源。本项目开源地址：</Text>
+        <TouchableOpacity onPress={openForkRepo}>
+          <Text style={textLinkStyle}>{FORK_REPO}</Text>
+        </TouchableOpacity>
+      </View>
+      <View style={styles.part}>
+        <Text style={styles.text}>本项目基于落雪无痕的手机版二次开发，上游原版：</Text>
+        <TouchableOpacity onPress={openUpstreamRepo}>
+          <Text style={textLinkStyle}>{UPSTREAM_REPO}</Text>
         </TouchableOpacity>
       </View>
       <View style={styles.part}>
         <Text style={styles.text}>最新版下载地址：</Text>
-        <TouchableOpacity onPress={openGHReleasePage}>
+        <TouchableOpacity onPress={openForkReleasePage}>
           <Text style={textLinkStyle}>GitHub Releases</Text>
         </TouchableOpacity>
       </View>
@@ -82,8 +77,8 @@ export default memo(() => {
       </View>
       <View style={styles.part}>
         <Text style={styles.text}><Text style={styles.boldText}>本软件没有客服</Text>，但我们整理了一些常见的使用问题。<Text style={styles.boldText} >仔细、仔细、仔细</Text>地阅读常见问题后，</Text>
-        <Text style={styles.text}>仍有问题可到 GitHub </Text>
-        <TouchableOpacity onPress={openIssuePage}>
+        <Text style={styles.text}>仍有问题可到本项目 GitHub </Text>
+        <TouchableOpacity onPress={openForkIssuePage}>
           <Text style={textLinkStyle}>提交 Issue</Text>
         </TouchableOpacity>
         <Text style={styles.text}>。</Text>

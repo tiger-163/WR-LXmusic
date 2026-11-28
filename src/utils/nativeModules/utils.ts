@@ -8,6 +8,16 @@ export const getSupportedAbis = UtilsModule.getSupportedAbis
 
 export const installApk = (filePath: string, fileProviderAuthority: string) => UtilsModule.installApk(filePath, fileProviderAuthority)
 
+// husk 定制：Android 8.0+ 安装未知应用的权限查询与授权跳转
+export const canInstallPackages = async(): Promise<boolean> => {
+  if (!UtilsModule?.canInstallPackages) return true
+  return UtilsModule.canInstallPackages()
+}
+export const openInstallPermissionSettings = async(): Promise<void> => {
+  if (!UtilsModule?.openInstallPermissionSettings) return
+  await UtilsModule.openInstallPermissionSettings()
+}
+
 
 export const screenkeepAwake = () => {
   if (global.lx.isScreenKeepAwake) return

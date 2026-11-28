@@ -587,5 +587,6 @@
   "user_api_import_zip_desc": "Select a zip archive containing source scripts",
   "user_api_import_zip_empty": "No .js source script found in the archive",
   "user_api_import_zip_failed": "Unzip failed: {message}",
-  "user_api_import_zip_result": "Batch import done: {success} succeeded, {failed} failed"
+  "user_api_import_zip_result": "Batch import done: {success} succeeded, {failed} failed",
+  "version_tip_need_install_permission": "Permission to install unknown apps is not granted. The settings page has been opened for you — please allow it and then retry the installation."
 }

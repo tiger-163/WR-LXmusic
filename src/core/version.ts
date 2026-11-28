@@ -1,5 +1,5 @@
 import { compareVer } from '@/utils'
-import { downloadNewVersion, getVersionInfo } from '@/utils/version'
+import { downloadNewVersion, getVersionInfo, updateApp } from '@/utils/version'
 import versionActions from '@/store/version/action'
 import versionState, { type InitState } from '@/store/version/state'
 import { getIgnoreVersion, getIgnoreVersionFailTipTime, saveIgnoreVersion, saveIgnoreVersionFailTipTime } from '@/utils/data'
@@ -75,12 +75,24 @@ export const downloadUpdate = () => {
   downloadNewVersion(versionState.versionInfo.newVersion!.version, (total: number, current: number) => {
     // console.log(total, current)
     versionActions.setProgress({ total, current })
-  }).then(() => {
+  }).then(async() => {
     versionActions.setVersionInfo({ status: 'downloaded' })
-  }).catch(() => {
+    await installUpdate()
+  }).catch((err: any) => {
     versionActions.setVersionInfo({ status: 'error' })
+    if (err?.message) toast(err.message)
     // console.log(err)
   })
+}
+
+// husk 定制：安装更新，缺「安装未知应用」权限时引导用户去授权
+export const installUpdate = async() => {
+  try {
+    await updateApp()
+  } catch (err: any) {
+    if (err?.code === 'install_permission_denied') toast(global.i18n.t('version_tip_need_install_permission'))
+    else console.warn('install update failed:', err)
+  }
 }
 
 
