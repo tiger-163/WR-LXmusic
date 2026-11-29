@@ -1,5 +1,5 @@
 import { action, state } from '@/store/userApi'
-import { addUserApi, getUserApiScript, removeUserApi as removeUserApiFromStore, setUserApiAllowShowUpdateAlert as setUserApiAllowShowUpdateAlertFromStore } from '@/utils/data'
+import { addUserApi, getUserApiScript, removeUserApi as removeUserApiFromStore, renameUserApi as renameUserApiInStore, setUserApiAllowShowUpdateAlert as setUserApiAllowShowUpdateAlertFromStore } from '@/utils/data'
 import { destroy, loadScript } from '@/utils/nativeModules/userApi'
 import { log as writeLog } from '@/utils/log'
 
@@ -49,6 +49,12 @@ export const removeUserApi = async(ids: string[]) => {
 export const setUserApiAllowShowUpdateAlert = async(id: string, enable: boolean) => {
   await setUserApiAllowShowUpdateAlertFromStore(id, enable)
   action.setUserApiAllowShowUpdateAlert(id, enable)
+}
+
+// husk 定制：重命名音源（标记失效）
+export const renameUserApi = async(id: string, name: string) => {
+  const list = await renameUserApiInStore(id, name)
+  action.setUserApiList(list)
 }
 
 export const log = {

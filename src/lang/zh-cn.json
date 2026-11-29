@@ -588,5 +588,15 @@
   "user_api_import_zip_empty": "压缩包内未找到 .js 音源脚本",
   "user_api_import_zip_failed": "解压失败：{message}",
   "user_api_import_zip_result": "批量导入完成：成功 {success} 个，失败 {failed} 个",
-  "version_tip_need_install_permission": "系统未授予「安装未知应用」权限，已为你打开设置页。请允许后返回应用重试安装。"
+  "version_tip_need_install_permission": "系统未授予「安装未知应用」权限，已为你打开设置页。请允许后返回应用重试安装。",
+  "setting_basic_check_audio_duration": "检测音源时长异常",
+  "setting_basic_check_audio_duration_tip": "开启后，若实际播放的音频时长与搜索结果中的时长相差超过5秒，将判定当前音源损坏，并弹窗询问是否禁用该音源后换源搜索（默认开启）",
+  "setting_basic_check_short_audio": "检测过短音频",
+  "setting_basic_check_short_audio_tip": "开启后，若实际播放的音频时长低于20秒，将判定当前音源损坏，并弹窗询问是否禁用该音源后换源搜索（默认开启）",
+  "source_broken_title": "音源可能已损坏",
+  "source_broken_msg_mismatch": "实际播放时长（{actual}）与歌曲信息中的时长（{expect}）相差超过5秒，该音源可能返回了错误的音频。",
+  "source_broken_msg_short": "实际播放时长（{actual}）低于20秒，该音源可能返回了错误的音频。",
+  "source_broken_disable": "禁用并换源",
+  "source_broken_keep": "不禁用，换源",
+  "source_broken_disabled_tip": "已将音源「{name}」标记为失效，并清空了当前自定义音源。请前往 设置 → 音源 重新选择。"
 }

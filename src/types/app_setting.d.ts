@@ -28,6 +28,16 @@ declare global {
       'common.backupApiSourceList': string[]
 
       /**
+       * husk 定制：检测实际音频时长与搜索时长差异（超过5秒判定音源损坏），默认开启
+       */
+      'common.checkAudioDurationMismatch': boolean
+
+      /**
+       * husk 定制：检测音频时长低于20秒判定音源损坏，默认开启
+       */
+      'common.checkShortAudio': boolean
+
+      /**
        * 音源名称类型，原名、别名
        */
       'common.sourceNameType': 'alias' | 'real'

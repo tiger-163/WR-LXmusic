@@ -5,6 +5,7 @@ import { isActive } from '@/utils/tools'
 import BackgroundTimer from 'react-native-background-timer'
 import playerState from '@/store/player/state'
 import { setNowPlayTime } from '@/core/player/progress'
+import { checkAudioDurationBroken } from '@/core/player/audioDurationCheck'
 
 
 export default () => {
@@ -75,6 +76,8 @@ export default () => {
   const handlePlaying = () => {
     setStatusText('')
     clearLoadingTimeout()
+    // husk 定制：音频开始播放后检测时长是否异常（音源是否返回了错误音频）
+    void checkAudioDurationBroken()
   }
 
   const handleEmpied = () => {

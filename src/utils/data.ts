@@ -591,6 +591,15 @@ export const setUserApiAllowShowUpdateAlert = async(id: string, enable: boolean)
   await saveData(userApiPrefix, userApis)
 }
 
+// husk 定制：重命名音源（用于标记失效音源），返回最新列表
+export const renameUserApi = async(id: string, name: string): Promise<LX.UserApi.UserApiInfo[]> => {
+  const targetApi = userApis?.find(api => api.id == id)
+  if (!targetApi) return [...userApis]
+  targetApi.name = name
+  await saveData(userApiPrefix, userApis)
+  return [...userApis]
+}
+
 /**
  *  husk 修改版：内置音源幂等导入
  *  内置音源使用固定的 user_api_builtin_xxx ID，随版本更新时可覆盖脚本内容。

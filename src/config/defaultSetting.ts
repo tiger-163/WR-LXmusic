@@ -5,6 +5,9 @@ const defaultSetting: LX.AppSetting = {
   'common.apiSource': '',
   // husk 定制：备用音源脚本列表（按点击顺序，最多 5 个），默认空
   'common.backupApiSourceList': [],
+  // husk 定制：音源时长异常检测（默认开启）
+  'common.checkAudioDurationMismatch': true,
+  'common.checkShortAudio': true,
   // husk 定制：歌曲来源默认显示原名
   'common.sourceNameType': 'real',
   'common.shareType': 'system',

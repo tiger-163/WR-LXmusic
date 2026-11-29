@@ -22,6 +22,15 @@ export const addUserApi = (info: LX.UserApi.UserApiInfo) => {
 }
 
 
+// husk 定制：重命名音源
+export const renameUserApi = (id: string, name: string) => {
+  const targetIndex = state.list.findIndex(api => api.id == id)
+  if (targetIndex < 0) return
+  state.list[targetIndex].name = name
+  state.list.splice(targetIndex, 1, { ...state.list[targetIndex] })
+  event.list_changed([...state.list])
+}
+
 export const setUserApiAllowShowUpdateAlert = (id: string, enable: boolean) => {
   const targetIndex = state.list.findIndex(api => api.id == id)
   if (targetIndex < 0) return

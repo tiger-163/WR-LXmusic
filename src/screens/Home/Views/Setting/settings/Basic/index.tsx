@@ -11,6 +11,7 @@ import ShareType from './ShareType'
 import IsStartupAutoPlay from './IsStartupAutoPlay'
 import IsAutoCheckUpdate from './IsAutoCheckUpdate'
 import EnableMusicExport from './EnableMusicExport'
+import AudioDurationCheck from './AudioDurationCheck'
 import IsStartupPushPlayDetailScreen from './IsStartupPushPlayDetailScreen'
 import IsAutoHidePlayBar from './IsAutoHidePlayBar'
 import IsHomePageScroll from './IsHomePageScroll'
@@ -31,6 +32,7 @@ export default memo(() => {
       <IsStartupAutoPlay />
       <IsAutoCheckUpdate />
       <EnableMusicExport />
+      <AudioDurationCheck />
       <IsStartupPushPlayDetailScreen />
       <IsShowBackBtn />
       <IsShowExitBtn />
