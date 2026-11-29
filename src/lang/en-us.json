@@ -565,6 +565,7 @@
   "download_error_timeout": "Download timeout",
   "download_error_get_url_timeout": "Get link timeout",
   "download_error_invalid_file": "Downloaded content is not valid audio",
+  "download_error_verify_timeout": "Audio verification timeout",
   "download_error_empty_url": "Cannot get link",
   "download_error_source": "Source file not found",
   "download_added_tip": "Added {count} songs to download list",

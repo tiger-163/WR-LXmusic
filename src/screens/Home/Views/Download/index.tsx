@@ -14,9 +14,10 @@ import {
   removeTask,
   showTaskFilePath,
   consumePendingJumpId,
+  playDownloadedMusic,
 } from '@/core/download'
-import { addTempPlayList } from '@/core/player/tempPlayList'
-import { LIST_IDS } from '@/config/constant'
+import { navigations } from '@/navigation'
+import commonState from '@/store/common/state'
 
 type Tab = 'all' | 'running' | 'completed' | 'error'
 const ITEM_HEIGHT = scaleSizeH(64)
@@ -75,9 +76,13 @@ export default () => {
     return () => { global.state_event.off('downloadJumpRequested', handleJump) }
   }, [list])
 
-  const handlePlay = useCallback((item: LX.Download.ListItem) => {
-    const musicInfo = item.metadata.musicInfo
-    addTempPlayList([{ listId: LIST_IDS.PLAY_LATER, musicInfo, isTop: true }])
+  const handlePlay = useCallback(async(item: LX.Download.ListItem) => {
+    const played = await playDownloadedMusic(item.id)
+    // husk 定制：播放成功后跳转播放详情页，并同步刷新正在播放的歌曲信息
+    if (played) {
+      const homeId = commonState.componentIds.home
+      if (homeId) navigations.pushPlayDetailScreen(homeId)
+    }
   }, [])
 
   const renderItem = useCallback(({ item }: { item: LX.Download.ListItem }) => {
@@ -97,7 +102,7 @@ export default () => {
         </View>
         <View style={styles.actions}>
           { isCompleted
-            ? <ActionBtn label={t('play')} onPress={() => handlePlay(item)} />
+            ? <ActionBtn label={t('play')} onPress={() => { void handlePlay(item) }} />
             : isRunning
               ? <ActionBtn label={t('download_action_pause')} onPress={() => pauseTask(item.id)} />
               : item.status == 'pause'

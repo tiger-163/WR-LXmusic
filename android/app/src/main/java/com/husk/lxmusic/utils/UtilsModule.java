@@ -7,6 +7,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.graphics.Rect;
+import android.media.MediaPlayer;
 import android.net.Uri;
 import android.net.wifi.WifiInfo;
 import android.net.wifi.WifiManager;
@@ -33,6 +34,7 @@ import java.io.FileInputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 public class UtilsModule extends ReactContextBaseJavaModule {
   private final ReactApplicationContext reactContext;
@@ -236,6 +238,55 @@ public class UtilsModule extends ReactContextBaseJavaModule {
         }
       }
     }
+  }
+
+  // husk 定制：静默校验本地音频文件能否被系统解码器正常播放。
+  // 部分音源以 HTTP 200 返回损坏/不完整/非音频内容，仅靠文件头校验无法识别，
+  // 只有 MediaPlayer.prepare() 才会暴露（典型错误 status=0x1）。
+  // prepare 成功即认为可播放；全程不 start()，不产生声音。在后台线程执行避免阻塞 JS 线程。
+  @ReactMethod
+  public void verifyAudioFile(final String filePath, final Promise promise) {
+    if (filePath == null || !new File(filePath).exists()) {
+      WritableMap result = Arguments.createMap();
+      result.putBoolean("ok", false);
+      result.putInt("duration", 0);
+      result.putString("error", "file not found");
+      promise.resolve(result);
+      return;
+    }
+    new Thread(() -> {
+      MediaPlayer player = new MediaPlayer();
+      final AtomicBoolean settled = new AtomicBoolean(false);
+      try {
+        player.setDataSource(filePath);
+        player.prepare();
+        int duration = 0;
+        try {
+          duration = player.getDuration();
+        } catch (Exception ignored) {
+        }
+        if (settled.compareAndSet(false, true)) {
+          WritableMap result = Arguments.createMap();
+          result.putBoolean("ok", true);
+          result.putInt("duration", duration > 0 ? duration : 0);
+          promise.resolve(result);
+        }
+      } catch (Exception e) {
+        Log.e("Utils", "verifyAudioFile exception: " + e.getMessage(), e);
+        if (settled.compareAndSet(false, true)) {
+          WritableMap result = Arguments.createMap();
+          result.putBoolean("ok", false);
+          result.putInt("duration", 0);
+          result.putString("error", e.getMessage() == null ? "prepare failed" : e.getMessage());
+          promise.resolve(result);
+        }
+      } finally {
+        try {
+          player.release();
+        } catch (Exception ignored) {
+        }
+      }
+    }, "verify-audio").start();
   }
 
   @ReactMethod

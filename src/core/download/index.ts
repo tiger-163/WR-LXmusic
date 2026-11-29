@@ -6,7 +6,10 @@ import TrackPlayer from 'react-native-track-player'
 import { getMusicUrl, getCachedMusicUrl } from '@/core/music'
 import { downloadFile, stopDownload } from '@/utils/fs'
 import { requestStoragePermission, toast } from '@/utils/tools'
-import { readFileHead } from '@/utils/nativeModules/utils'
+import { readFileHead, verifyAudioFile } from '@/utils/nativeModules/utils'
+import { addTempPlayList } from '@/core/player/tempPlayList'
+import { playNext } from '@/core/player/player'
+import { LIST_IDS } from '@/config/constant'
 import playerState from '@/store/player/state'
 import { setNavActiveId } from '@/core/common'
 import { pop, popTo } from '@/navigation/utils'
@@ -225,6 +228,17 @@ const validateDownloadedFile = async(filePath: string) => {
   if (/^[<{\[]/.test(text) || /^(\?xml|!doctype|html)/i.test(text)) {
     throw new Error(global.i18n.t('download_error_invalid_file'))
   }
+  // husk 定制：需求1/3——用系统解码器静默校验文件是否真能播放。
+  // 部分音源返回的音频首部正常但内容损坏/截断，文件头检查会通过，
+  // 其他软件打开才会报 Prepare failed status=0x1。这里提前拦截并换源重下。
+  let verify: { ok: boolean, duration: number }
+  try {
+    verify = await withTimeout(verifyAudioFile(filePath), 30000, global.i18n.t('download_error_verify_timeout'))
+  } catch (err: any) {
+    // 校验超时/异常时保守起见按损坏处理，触发换源重试
+    throw new Error(global.i18n.t('download_error_invalid_file'))
+  }
+  if (!verify?.ok) throw new Error(global.i18n.t('download_error_invalid_file'))
 }
 
 // husk 定制：单次下载尝试——播放器已缓存则直接拼接缓存，否则用 RNFS 下载
@@ -511,6 +525,29 @@ export const removeTask = (id: string) => {
   if (jobId != null) { stopDownload(jobId); runningJobs.delete(id) }
   pausedIds.delete(id)
   removeDownloadTask(id)
+}
+
+// husk 定制：播放已下载歌曲——校验本地文件后，加入临时播放列表顶部并立即播放，
+// 同步刷新正在播放的歌曲信息与播放页。
+export const playDownloadedMusic = async(id: string): Promise<boolean> => {
+  const task = getDownloadTask(id)
+  if (!task?.isComplate) return false
+  const filePath = task.metadata.filePath
+  if (!filePath || !await RNFS.exists(filePath)) {
+    showTip(global.i18n.t('download_error_source'))
+    return false
+  }
+  // 静默解码校验，避免播放其他软件打不开的损坏文件
+  const verify = await verifyAudioFile(filePath)
+  if (!verify.ok) {
+    showTip(global.i18n.t('download_error_invalid_file'))
+    return false
+  }
+
+  addTempPlayList([{ listId: LIST_IDS.PLAY_LATER, musicInfo: task, isTop: true }])
+  // 无论当前是否有歌在播都立即切到这首下载歌曲，并同步刷新正在播放的信息
+  void playNext()
+  return true
 }
 
 // 显示已下载文件的保存路径

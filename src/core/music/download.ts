@@ -7,6 +7,7 @@ import {
   getLyricInfo as getOnlineLyricInfo,
 } from './online'
 import { buildLyricInfo, getCachedLyricInfo } from './utils'
+import { existsFile } from '@/utils/fs'
 
 export const getMusicUrl = async({ musicInfo, isRefresh, allowToggleSource = true, onToggleSource = () => {} }: {
   musicInfo: LX.Download.ListItem
@@ -14,10 +15,12 @@ export const getMusicUrl = async({ musicInfo, isRefresh, allowToggleSource = tru
   onToggleSource?: (musicInfo?: LX.Music.MusicInfoOnline) => void
   allowToggleSource?: boolean
 }): Promise<string> => {
-  // if (!isRefresh) {
-  //   const path = await getDownloadFilePath(musicInfo, appSetting['download.savePath'])
-  //   if (path) return path
-  // }
+  // husk 定制：已下载歌曲优先播放本地文件（下载时已通过解码器校验，本地文件可靠），
+  // 避免再次在线取链导致音源失效/换源问题。刷新链接(isRefresh)或文件已丢失时回退在线取链。
+  if (!isRefresh) {
+    const filePath = musicInfo.metadata.filePath
+    if (filePath && await existsFile(filePath)) return filePath
+  }
 
   return getOnlineMusicUrl({ musicInfo: musicInfo.metadata.musicInfo, isRefresh, onToggleSource, allowToggleSource })
 }

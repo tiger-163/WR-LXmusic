@@ -565,6 +565,7 @@
   "download_error_timeout": "下載逾時",
   "download_error_get_url_timeout": "取得連結逾時",
   "download_error_invalid_file": "下載內容不是有效音訊",
+  "download_error_verify_timeout": "音訊校驗逾時",
   "download_error_empty_url": "無法取得連結",
   "download_error_source": "來源檔案不存在",
   "download_added_tip": "已新增 {count} 首到下載清單",
