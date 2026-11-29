@@ -4,8 +4,9 @@ import RNFS from 'react-native-fs'
 import { NativeModules } from 'react-native'
 import TrackPlayer from 'react-native-track-player'
 import { getMusicUrl } from '@/core/music'
-import { downloadFile, stopDownload } from '@/utils/fs'
+import { downloadFile, stopDownload, moveFile as moveFileWithFs } from '@/utils/fs'
 import { requestStoragePermission, toast } from '@/utils/tools'
+import { readFileHead } from '@/utils/nativeModules/utils'
 import playerState from '@/store/player/state'
 import { setNavActiveId } from '@/core/common'
 import { pop, popTo } from '@/navigation/utils'
@@ -24,7 +25,7 @@ const DIR_NAME = 'WR:LXmusic'
 let pendingJumpId: string | null = null
 export const consumePendingJumpId = () => { const id = pendingJumpId; pendingJumpId = null; return id }
 const getExportDir = () => `${RNFS.ExternalStorageDirectoryPath}/Download/${DIR_NAME}`
-const sanitizeFileName = (name: string) => name.replace(/[\\/:*?"<>|]/g, '_').trim() || 'music'
+const sanitizeFileName = (name: string) => name.replace(/[\\/:*?"<>|#%]/g, '_').replace(/[\u0000-\u001F\u007F]/g, '').trim() || 'music'
 const getExt = (url: string, fallback: string) => {
   const match = url.split(/[?#]/)[0].match(/\.([a-zA-Z0-9]{1,5})$/)
   return match ? match[1].toLowerCase() : fallback
@@ -67,6 +68,46 @@ const delay = (ms: number) => new Promise<void>(resolve => { setTimeout(resolve,
 
 // 权限/磁盘类错误重试无意义，直接失败
 const isUnrecoverableError = (err: any) => /EACCES|EPERM|ENOSPC|EROFS|permission|not writable/i.test(String(err?.message ?? ''))
+
+// husk 定制：区分下载中断、内容校验失败、落盘失败，决定是原链重试还是立即换源
+type DownloadFailureStage = 'download' | 'validate' | 'move'
+class DownloadAttemptError extends Error {
+  stage: DownloadFailureStage
+  bytesWritten: number
+
+  constructor(message: string, stage: DownloadFailureStage, bytesWritten = 0) {
+    super(message)
+    this.name = 'DownloadAttemptError'
+    this.stage = stage
+    this.bytesWritten = bytesWritten
+  }
+}
+
+const removeIfExists = async(path: string | null | undefined) => {
+  if (!path) return
+  try {
+    if (await RNFS.exists(path)) await RNFS.unlink(path)
+  } catch (err) { console.warn('remove file failed:', path, err) }
+}
+
+// husk 定制：先写 .part 临时文件，校验通过后再移到目标路径，避免半成品被当成完整音频
+const moveDownloadedFile = async(fromPath: string, toPath: string) => {
+  await removeIfExists(toPath)
+  try {
+    await moveFileWithFs(fromPath, toPath)
+  } catch (err) {
+    console.warn('move downloaded file with fs failed, fallback to RNFS:', err)
+    await RNFS.moveFile(fromPath, toPath)
+  }
+}
+
+// husk 定制：不要把原生错误原样给用户看
+const getFriendlyErrorMessage = (err: any) => {
+  const msg = String(err?.message ?? '')
+  if (/ENOENT|No content provided|File does not exist|could not open an (input|output) stream/i.test(msg)) return global.i18n.t('download_error_file_access')
+  if (/aborted|ECONNRESET|ECONNABORTED|ETIMEDOUT|timeout|Socket|SSL|HTTP \d|Failed to fetch/i.test(msg)) return global.i18n.t('download_error_network')
+  return msg || global.i18n.t('download_error_unknown')
+}
 
 const formatSize = (bytes: number) => {
   if (!bytes) return '0B'
@@ -157,7 +198,9 @@ const validateDownloadedFile = async(filePath: string) => {
   const size = Number(stat.size) || 0
   if (size < MIN_AUDIO_BYTES) throw new Error(global.i18n.t('download_error_invalid_file'))
   // 读取文件头，排除常见的错误响应体（JSON / HTML / XML）
-  const head = await RNFS.read(filePath, 64, 0, 'utf8')
+  // husk 定制：改用原生 FileInputStream，避免 RNFS 经 ContentResolver 打开 file:// 路径时
+  // 抛出「ENOENT: No content provided」
+  const head = await readFileHead(filePath, 64)
   const text = head.replace(/^\uFEFF/, '').trimStart()
   if (/^[<{\[]/.test(text) || /^(\?xml|!doctype|html)/i.test(text)) {
     throw new Error(global.i18n.t('download_error_invalid_file'))
@@ -168,31 +211,40 @@ const validateDownloadedFile = async(filePath: string) => {
 // 注意：filePath 必须由调用方显式传入当前有效路径，不能读 task.metadata.filePath，
 // 因为 updateDownloadTask 每次都会生成新对象，task 只是创建时的快照（旧路径）
 const downloadOnce = async(id: string, url: string, filePath: string) => {
-  let exportedFromCache = false
+  // husk 定制：先写同目录 .part 临时文件，校验通过后再移到目标路径，
+  // 避免把下载中的半成品暴露给媒体扫描，也便于失败时干净重来
+  const workPath = `${filePath}.part`
+  await removeIfExists(workPath)
+
+  let bytesWritten = 0
   try {
     if (await TrackPlayer.isCached(url)) {
       updateDownloadTask(id, { statusText: global.i18n.t('download_status_copying') })
       const nativeTrackPlayer = (NativeModules as any).TrackPlayerModule
-      await nativeTrackPlayer.exportCachedAudio(url, filePath)
-      exportedFromCache = true
-      await validateDownloadedFile(filePath)
+      await nativeTrackPlayer.exportCachedAudio(url, workPath)
+      try {
+        await validateDownloadedFile(workPath)
+      } catch (err: any) {
+        throw new DownloadAttemptError(err?.message ?? global.i18n.t('download_error_invalid_file'), 'validate')
+      }
+      await moveDownloadedFile(workPath, filePath)
+      return
     }
-  } catch (cacheErr) {
-    console.warn('export from cache failed, fallback download:', cacheErr)
-    exportedFromCache = false
-    // husk 定制：缓存导出失败时清掉可能残留的半成品，且必须用本次的 filePath
-    if (await RNFS.exists(filePath)) await RNFS.unlink(filePath)
+  } catch (cacheErr: any) {
+    console.warn('export from cache failed, fallback download:', cacheErr?.message)
+    await removeIfExists(workPath)
+    await removeIfExists(filePath)
   }
-  if (exportedFromCache) return
 
   updateDownloadTask(id, {
     statusText: global.i18n.t('download_status_downloading'),
     progress: 0, downloaded: 0, total: 0,
   })
-  const { jobId, promise } = downloadFile(url, filePath, {
+  const { jobId, promise } = downloadFile(url, workPath, {
     progress: res => {
+      bytesWritten = res.bytesWritten || 0
       const total = res.contentLength || 0
-      const done = res.bytesWritten || 0
+      const done = bytesWritten
       const progress = total ? Math.min(100, Math.round(done / total * 100)) : 0
       updateDownloadTask(id, {
         progress, downloaded: done, total,
@@ -203,10 +255,19 @@ const downloadOnce = async(id: string, url: string, filePath: string) => {
   runningJobs.set(id, jobId)
   try {
     const result = await withTimeout(promise, 300000, global.i18n.t('download_error_timeout'))
-    if (result.statusCode < 200 || result.statusCode >= 300) throw new Error(`HTTP ${result.statusCode}`)
-    await validateDownloadedFile(filePath)
+    if (result.statusCode < 200 || result.statusCode >= 300) throw new DownloadAttemptError(`HTTP ${result.statusCode}`, 'download', bytesWritten)
+    try {
+      await validateDownloadedFile(workPath)
+    } catch (err: any) {
+      throw new DownloadAttemptError(err?.message ?? global.i18n.t('download_error_invalid_file'), 'validate', bytesWritten)
+    }
+    await moveDownloadedFile(workPath, filePath)
+  } catch (err: any) {
+    if (err instanceof DownloadAttemptError) throw err
+    throw new DownloadAttemptError(err?.message ?? 'download failed', 'download', bytesWritten)
   } finally {
     runningJobs.delete(id)
+    await removeIfExists(workPath)
   }
 }
 
@@ -248,11 +309,8 @@ const runTask = async(task: LX.Download.ListItem) => {
 
     // husk 定制：重试时复用上次的保存路径——先清掉上一次失败留下的残缺文件，
     // 否则 getTargetPath 会另存为 "歌名 (1).m4a"，越点重试文件越多
-    if (task.metadata.filePath) {
-      try {
-        if (await RNFS.exists(task.metadata.filePath)) await RNFS.unlink(task.metadata.filePath)
-      } catch (unlinkErr) { console.warn('remove previous file failed:', unlinkErr) }
-    }
+    await removeIfExists(task.metadata.filePath)
+    await removeIfExists(`${task.metadata.filePath}.part`)
 
     // 取链（内部自带超时与换源重试）
     updateDownloadTask(id, { statusText: global.i18n.t('download_status_getting_url') })
@@ -287,22 +345,28 @@ const runTask = async(task: LX.Download.ListItem) => {
         if (isUnrecoverableError(attemptErr)) throw attemptErr
 
         retryNum++
-        console.warn(`download attempt ${retryNum} failed:`, attemptErr?.message)
+        const errMsg = String(attemptErr?.message ?? '')
+        console.warn(`download attempt ${retryNum} failed:`, errMsg, attemptErr?.stage, attemptErr?.bytesWritten)
         if (retryNum > MAX_DOWNLOAD_RETRY) throw attemptErr
 
         // 清掉本次残留的半成品/错误文件，避免下次写入损坏文件
-        try {
-          if (await RNFS.exists(finalPath)) await RNFS.unlink(finalPath)
-        } catch (unlinkErr) { console.warn('remove partial file failed:', unlinkErr) }
+        await removeIfExists(finalPath)
+        await removeIfExists(`${finalPath}.part`)
 
-        if (retryNum < MAX_DOWNLOAD_RETRY) {
+        // husk 定制：下载中途断流、内容校验失败或 ENOENT 时，同链重试大概率继续失败，
+        // 直接进入刷新链接/换源流程；只有一开始就失败才按桌面版逻辑原链重试一次。
+        const needRefreshNow = attemptErr instanceof DownloadAttemptError
+          ? (attemptErr.stage !== 'download' || attemptErr.bytesWritten > 0)
+          : /ENOENT|No content provided|File does not exist|HTTP [45]\d\d/i.test(errMsg)
+
+        if (!needRefreshNow && retryNum < MAX_DOWNLOAD_RETRY) {
           // 桌面版同款：先按原链接重试一次
           updateDownloadTask(id, { statusText: global.i18n.t('download_status_retrying') })
           await delay(1000)
           if (pausedIds.has(id)) throw new Error(CANCELLED)
         } else {
           // 桌面版同款：链接失效 → 刷新链接（忽略缓存旧链接，允许换源/换平台）
-          updateDownloadTask(id, { statusText: global.i18n.t('download_status_refresh_url') })
+          updateDownloadTask(id, { statusText: global.i18n.t(needRefreshNow ? 'download_status_switch_source' : 'download_status_refresh_url') })
           const refreshed = await fetchDownloadUrl({ ...task, metadata: { ...task.metadata, musicInfo: currentMusicInfo } }, true)
           if (!refreshed?.url) throw attemptErr
           currentMusicInfo = refreshed.musicInfo
@@ -336,15 +400,12 @@ const runTask = async(task: LX.Download.ListItem) => {
     }
     console.warn('download task failed:', err)
     // husk 定制：失败时删掉残缺/无效文件，避免留下错误的音频文件占空间
-    if (currentPath) {
-      try {
-        if (await RNFS.exists(currentPath)) await RNFS.unlink(currentPath)
-      } catch (unlinkErr) { console.warn('remove failed file error:', unlinkErr) }
-    }
+    await removeIfExists(currentPath)
+    await removeIfExists(`${currentPath}.part`)
     updateDownloadTask(id, {
       status: 'error', isComplate: false,
       progress: 0, downloaded: 0, total: 0,
-      statusText: global.i18n.t('download_status_failed', { msg: err?.message ?? 'unknown' }),
+      statusText: global.i18n.t('download_status_failed', { msg: getFriendlyErrorMessage(err) }),
     })
   }
 }

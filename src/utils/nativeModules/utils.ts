@@ -18,6 +18,13 @@ export const openInstallPermissionSettings = async(): Promise<void> => {
   await UtilsModule.openInstallPermissionSettings()
 }
 
+// husk 定制：读取文件头。用原生 FileInputStream 直读，绕开 RNFS 经 ContentResolver
+// 打开 file:// 路径时可能抛出的「ENOENT: No content provided」
+export const readFileHead = async(filePath: string, length = 64): Promise<string> => {
+  if (!UtilsModule?.readFileHead) return ''
+  return UtilsModule.readFileHead(filePath, length)
+}
+
 
 export const screenkeepAwake = () => {
   if (global.lx.isScreenKeepAwake) return

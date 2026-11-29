@@ -29,6 +29,8 @@ import com.facebook.react.bridge.WritableMap;
 import com.facebook.react.bridge.WritableNativeArray;
 
 import java.io.File;
+import java.io.FileInputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.Objects;
 
@@ -203,6 +205,36 @@ public class UtilsModule extends ReactContextBaseJavaModule {
     } catch (Exception e) {
       Log.e("Utils", "openInstallPermissionSettings exception: " + e.getMessage(), e);
       promise.reject("Utils", e.getMessage());
+    }
+  }
+
+  // husk 定制：用 FileInputStream 直读文件头，绕开 RNFS 经 ContentResolver 打开 file:// 路径时
+  // 可能抛出的「ENOENT: No content provided」。仅读取前若干字节，避免把整首歌读进内存。
+  @ReactMethod
+  public void readFileHead(String filePath, int length, Promise promise) {
+    File file = new File(filePath);
+    if (!file.exists() || !file.isFile()) {
+      promise.reject("ENOENT", "File does not exist");
+      return;
+    }
+    FileInputStream inputStream = null;
+    try {
+      int size = Math.max(1, Math.min(length, 256));
+      byte[] buffer = new byte[size];
+      inputStream = new FileInputStream(file);
+      int read = inputStream.read(buffer);
+      String head = read > 0 ? new String(buffer, 0, read, StandardCharsets.ISO_8859_1) : "";
+      promise.resolve(head);
+    } catch (Exception e) {
+      Log.e("Utils", "readFileHead exception: " + e.getMessage(), e);
+      promise.reject("EREAD", e.getMessage());
+    } finally {
+      if (inputStream != null) {
+        try {
+          inputStream.close();
+        } catch (Exception ignored) {
+        }
+      }
     }
   }
 
