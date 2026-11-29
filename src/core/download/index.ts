@@ -4,7 +4,7 @@ import RNFS from 'react-native-fs'
 import { NativeModules } from 'react-native'
 import TrackPlayer from 'react-native-track-player'
 import { getMusicUrl } from '@/core/music'
-import { downloadFile, stopDownload, moveFile as moveFileWithFs } from '@/utils/fs'
+import { downloadFile, stopDownload } from '@/utils/fs'
 import { requestStoragePermission, toast } from '@/utils/tools'
 import { readFileHead } from '@/utils/nativeModules/utils'
 import playerState from '@/store/player/state'
@@ -70,7 +70,7 @@ const delay = (ms: number) => new Promise<void>(resolve => { setTimeout(resolve,
 const isUnrecoverableError = (err: any) => /EACCES|EPERM|ENOSPC|EROFS|permission|not writable/i.test(String(err?.message ?? ''))
 
 // husk 定制：区分下载中断、内容校验失败、落盘失败，决定是原链重试还是立即换源
-type DownloadFailureStage = 'download' | 'validate' | 'move'
+type DownloadFailureStage = 'download' | 'validate'
 class DownloadAttemptError extends Error {
   stage: DownloadFailureStage
   bytesWritten: number
@@ -88,17 +88,6 @@ const removeIfExists = async(path: string | null | undefined) => {
   try {
     if (await RNFS.exists(path)) await RNFS.unlink(path)
   } catch (err) { console.warn('remove file failed:', path, err) }
-}
-
-// husk 定制：先写 .part 临时文件，校验通过后再移到目标路径，避免半成品被当成完整音频
-const moveDownloadedFile = async(fromPath: string, toPath: string) => {
-  await removeIfExists(toPath)
-  try {
-    await moveFileWithFs(fromPath, toPath)
-  } catch (err) {
-    console.warn('move downloaded file with fs failed, fallback to RNFS:', err)
-    await RNFS.moveFile(fromPath, toPath)
-  }
 }
 
 // husk 定制：不要把原生错误原样给用户看
@@ -211,28 +200,25 @@ const validateDownloadedFile = async(filePath: string) => {
 // 注意：filePath 必须由调用方显式传入当前有效路径，不能读 task.metadata.filePath，
 // 因为 updateDownloadTask 每次都会生成新对象，task 只是创建时的快照（旧路径）
 const downloadOnce = async(id: string, url: string, filePath: string) => {
-  // husk 定制：先写同目录 .part 临时文件，校验通过后再移到目标路径，
-  // 避免把下载中的半成品暴露给媒体扫描，也便于失败时干净重来
-  const workPath = `${filePath}.part`
-  await removeIfExists(workPath)
-
   let bytesWritten = 0
+  // husk 定制：下载进度每 8KB 触发一次会疯狂刷新 UI 并 AsyncStorage 落盘，
+  // 在手表上会把 JS 线程占满，表现为下载期间所有按钮点不动。这里做双层节流。
+  let lastProgressUpdate = 0
+  let lastProgressValue = -1
   try {
     if (await TrackPlayer.isCached(url)) {
       updateDownloadTask(id, { statusText: global.i18n.t('download_status_copying') })
       const nativeTrackPlayer = (NativeModules as any).TrackPlayerModule
-      await nativeTrackPlayer.exportCachedAudio(url, workPath)
+      await nativeTrackPlayer.exportCachedAudio(url, filePath)
       try {
-        await validateDownloadedFile(workPath)
+        await validateDownloadedFile(filePath)
       } catch (err: any) {
         throw new DownloadAttemptError(err?.message ?? global.i18n.t('download_error_invalid_file'), 'validate')
       }
-      await moveDownloadedFile(workPath, filePath)
       return
     }
   } catch (cacheErr: any) {
     console.warn('export from cache failed, fallback download:', cacheErr?.message)
-    await removeIfExists(workPath)
     await removeIfExists(filePath)
   }
 
@@ -240,12 +226,18 @@ const downloadOnce = async(id: string, url: string, filePath: string) => {
     statusText: global.i18n.t('download_status_downloading'),
     progress: 0, downloaded: 0, total: 0,
   })
-  const { jobId, promise } = downloadFile(url, workPath, {
+  const { jobId, promise } = downloadFile(url, filePath, {
+    progressInterval: 250,
     progress: res => {
       bytesWritten = res.bytesWritten || 0
       const total = res.contentLength || 0
       const done = bytesWritten
       const progress = total ? Math.min(100, Math.round(done / total * 100)) : 0
+      const now = Date.now()
+      if (now - lastProgressUpdate < 250) return
+      if (progress === lastProgressValue && now - lastProgressUpdate < 1000) return
+      lastProgressUpdate = now
+      lastProgressValue = progress
       updateDownloadTask(id, {
         progress, downloaded: done, total,
         statusText: `${progress}% · ${formatSize(done)}/${formatSize(total)}`,
@@ -257,17 +249,15 @@ const downloadOnce = async(id: string, url: string, filePath: string) => {
     const result = await withTimeout(promise, 300000, global.i18n.t('download_error_timeout'))
     if (result.statusCode < 200 || result.statusCode >= 300) throw new DownloadAttemptError(`HTTP ${result.statusCode}`, 'download', bytesWritten)
     try {
-      await validateDownloadedFile(workPath)
+      await validateDownloadedFile(filePath)
     } catch (err: any) {
       throw new DownloadAttemptError(err?.message ?? global.i18n.t('download_error_invalid_file'), 'validate', bytesWritten)
     }
-    await moveDownloadedFile(workPath, filePath)
   } catch (err: any) {
     if (err instanceof DownloadAttemptError) throw err
     throw new DownloadAttemptError(err?.message ?? 'download failed', 'download', bytesWritten)
   } finally {
     runningJobs.delete(id)
-    await removeIfExists(workPath)
   }
 }
 
@@ -310,7 +300,6 @@ const runTask = async(task: LX.Download.ListItem) => {
     // husk 定制：重试时复用上次的保存路径——先清掉上一次失败留下的残缺文件，
     // 否则 getTargetPath 会另存为 "歌名 (1).m4a"，越点重试文件越多
     await removeIfExists(task.metadata.filePath)
-    await removeIfExists(`${task.metadata.filePath}.part`)
 
     // 取链（内部自带超时与换源重试）
     updateDownloadTask(id, { statusText: global.i18n.t('download_status_getting_url') })
@@ -351,7 +340,6 @@ const runTask = async(task: LX.Download.ListItem) => {
 
         // 清掉本次残留的半成品/错误文件，避免下次写入损坏文件
         await removeIfExists(finalPath)
-        await removeIfExists(`${finalPath}.part`)
 
         // husk 定制：下载中途断流、内容校验失败或 ENOENT 时，同链重试大概率继续失败，
         // 直接进入刷新链接/换源流程；只有一开始就失败才按桌面版逻辑原链重试一次。
@@ -401,7 +389,6 @@ const runTask = async(task: LX.Download.ListItem) => {
     console.warn('download task failed:', err)
     // husk 定制：失败时删掉残缺/无效文件，避免留下错误的音频文件占空间
     await removeIfExists(currentPath)
-    await removeIfExists(`${currentPath}.part`)
     updateDownloadTask(id, {
       status: 'error', isComplate: false,
       progress: 0, downloaded: 0, total: 0,
