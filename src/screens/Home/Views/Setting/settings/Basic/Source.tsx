@@ -120,18 +120,22 @@ export default memo(() => {
 
   return (
     <SubTitle title={t('setting_basic_source')}>
-      {/* husk 定制：默认折叠，仅显示当前音源 + 操作按钮 */}
-      <View style={styles.collapsedRow}>
-        <Text style={styles.collapsedText} numberOfLines={1} color={theme['c-600']} size={13}>
-          {currentSourceName}
-        </Text>
-        <Button style={styles.collapsedBtn} onPress={handleShow}>
-          {t('setting_basic_source_edit_btn')}
-        </Button>
-      </View>
-      {/* husk 定制：自定义源管理（导入/导出/删除）走原有弹窗 */}
-      <View style={styles.btn}>
-        <Button onPress={handleShowManage}>{t('setting_basic_source_user_api_btn')}</Button>
+      {/* husk 定制：默认折叠，当前音源状态单独一行 */}
+      <Text style={styles.collapsedText} numberOfLines={1} color={theme['c-600']} size={13}>
+        {currentSourceName}
+      </Text>
+      {/* husk 定制：操作按钮统一左端对齐 */}
+      <View style={styles.actionBtns}>
+        <View style={styles.actionBtnItem}>
+          <Button onPress={handleShow}>
+            {t('setting_basic_source_edit_btn')}
+          </Button>
+        </View>
+        <View style={styles.actionBtnItem}>
+          <Button onPress={handleShowManage}>
+            {t('setting_basic_source_user_api_btn')}
+          </Button>
+        </View>
       </View>
       {
         visible
@@ -178,20 +182,15 @@ const styles = createStyle({
     borderRadius: 4,
     marginRight: 15,
   },
-  // husk 定制：折叠态行
-  collapsedRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
+  // husk 定制：折叠态，状态文字 + 左端对齐的按钮
   collapsedText: {
-    flexGrow: 1,
-    flexShrink: 1,
-    marginRight: 8,
+    marginBottom: 8,
   },
-  collapsedBtn: {
-    flexGrow: 0,
-    flexShrink: 0,
+  actionBtns: {
+    alignItems: 'flex-start',
+  },
+  actionBtnItem: {
+    marginBottom: 10,
   },
   // husk 定制：弹窗
   dialogContent: {

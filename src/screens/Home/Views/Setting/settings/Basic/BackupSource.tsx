@@ -118,17 +118,20 @@ export default memo(() => {
   return (
     <SubTitle title={t('setting_basic_backup_source')}>
       {/* husk 定制：默认折叠备用源编辑界面，点击按钮后在弹窗中显示 */}
-      <View style={styles.collapsedRow}>
-        <Text style={styles.collapsedText} color={theme['c-600']} size={13} numberOfLines={1}>
-          {
-            currentList.length
-              ? currentList.map(id => userApiList.find(api => api.id === id)?.name ?? id).join(' → ')
-              : t('setting_basic_backup_source_empty')
-          }
-        </Text>
-        <Button style={styles.collapsedBtn} onPress={handleShow}>
-          {t('setting_basic_backup_source_edit_btn')}
-        </Button>
+      <Text style={styles.collapsedText} color={theme['c-600']} size={13} numberOfLines={1}>
+        {
+          currentList.length
+            ? currentList.map(id => userApiList.find(api => api.id === id)?.name ?? id).join(' → ')
+            : t('setting_basic_backup_source_empty')
+        }
+      </Text>
+      {/* husk 定制：按钮左端对齐 */}
+      <View style={styles.actionBtns}>
+        <View style={styles.actionBtnItem}>
+          <Button onPress={handleShow}>
+            {t('setting_basic_backup_source_edit_btn')}
+          </Button>
+        </View>
       </View>
       {
         visible
@@ -199,20 +202,15 @@ const styles = createStyle({
   },
   sourceLabel: {},
   sourceDesc: {},
-  // husk 定制：折叠态与弹窗
-  collapsedRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
+  // husk 定制：折叠态，状态文字 + 左端对齐的按钮
   collapsedText: {
-    flexGrow: 1,
-    flexShrink: 1,
-    marginRight: 8,
+    marginBottom: 8,
   },
-  collapsedBtn: {
-    flexGrow: 0,
-    flexShrink: 0,
+  actionBtns: {
+    alignItems: 'flex-start',
+  },
+  actionBtnItem: {
+    marginBottom: 10,
   },
   dialogContent: {
     flexShrink: 1,
