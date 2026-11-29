@@ -26,11 +26,12 @@ const abis = [
   'universal',
 ]
 
-// husk 定制：版本信息地址，代理优先 → 直链 → 各类 CDN 镜像
+// husk 定制：版本信息地址，GitHub 官方源优先 → 代理 → 各类 CDN 镜像兜底。
+// 检查更新只读版本清单，直接走官方源可避免代理缓存未同步导致误判「已是最新」。
 const rawVersionUrl = `https://raw.githubusercontent.com/${REPO_OWNER}/${REPO_NAME}/${REPO_BRANCH}/publish/version.json`
 const address = [
-  ...GH_PROXIES.map(proxy => [`${proxy}${rawVersionUrl}`, 'direct']),
   [rawVersionUrl, 'direct'],
+  ...GH_PROXIES.map(proxy => [`${proxy}${rawVersionUrl}`, 'direct']),
   [`https://cdn.jsdelivr.net/gh/${REPO_OWNER}/${REPO_NAME}@${REPO_BRANCH}/publish/version.json`, 'direct'],
   [`https://fastly.jsdelivr.net/gh/${REPO_OWNER}/${REPO_NAME}@${REPO_BRANCH}/publish/version.json`, 'direct'],
   [`https://gcore.jsdelivr.net/gh/${REPO_OWNER}/${REPO_NAME}@${REPO_BRANCH}/publish/version.json`, 'direct'],
@@ -159,9 +160,10 @@ const cleanFile = async(path) => {
   } catch {}
 }
 
-export const downloadNewVersion = async(version, onDownload = noop) => {
+export const downloadNewVersion = async(version, onDownload = noop, onFallbackToDirect = noop) => {
   const abi = await getTargetAbi()
   const fileName = `${name}-v${version}-${abi}.apk`
+  // husk 定制：GitHub 官方直链，所有代理都未同步时才回退到这里
   const directUrl = `https://github.com/${REPO_OWNER}/${REPO_NAME}/releases/download/v${version}/${fileName}`
   const savePath = temporaryDirectoryPath + '/' + fileName
 
@@ -174,15 +176,12 @@ export const downloadNewVersion = async(version, onDownload = noop) => {
   // 清掉上次失败留下的残缺文件，避免续写出损坏的安装包
   await cleanFile(savePath)
 
-  // 候选地址：全部代理 → GitHub 直链
-  const candidates = [
-    ...GH_PROXIES.map(proxy => `${proxy}${directUrl}`),
-    directUrl,
-  ]
+  // husk 定制：下载时才启用代理加速，代理全部失败后再回退 GitHub 官方源
+  const proxyCandidates = GH_PROXIES.map(proxy => `${proxy}${directUrl}`)
 
   let lastErr = null
-  for (let i = 0; i < candidates.length; i++) {
-    const url = candidates[i]
+  for (let i = 0; i < proxyCandidates.length; i++) {
+    const url = proxyCandidates[i]
     onDownload(0, 0)
     const result = await tryDownload(url, savePath, onDownload)
     if (result.ok) {
@@ -194,7 +193,18 @@ export const downloadNewVersion = async(version, onDownload = noop) => {
     await cleanFile(savePath)
   }
 
-  throw lastErr ?? new Error('download failed')
+  // husk 定制：代理均未同步（可能是新版刚发布、代理还没缓存），回退官方源并提示速度可能降低
+  try {
+    onFallbackToDirect()
+  } catch {}
+  onDownload(0, 0)
+  const directResult = await tryDownload(directUrl, savePath, onDownload)
+  if (directResult.ok) {
+    apkSavePath = savePath
+    return savePath
+  }
+
+  throw directResult.error ?? lastErr ?? new Error('download failed')
 }
 
 export const updateApp = async() => {

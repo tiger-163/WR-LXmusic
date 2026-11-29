@@ -593,6 +593,7 @@
   "user_api_import_zip_failed": "解壓失敗：{message}",
   "user_api_import_zip_result": "批次匯入完成：成功 {success} 個，失敗 {failed} 個",
   "version_tip_need_install_permission": "系統未授予「安裝未知應用」權限，已為你開啟設定頁。請允許後返回應用重試安裝。",
+  "version_tip_proxy_fallback": "加速代理尚未同步到新版本，已自動切換為 GitHub 官方源下載，下載速度可能降低。",
   "setting_basic_check_audio_duration": "檢測音源時長異常",
   "setting_basic_check_audio_duration_tip": "開啟後，若實際播放的音訊時長與搜尋結果中的時長相差超過5秒，將判定當前音源損壞，並彈窗詢問是否停用該音源後換源搜尋（預設開啟）",
   "setting_basic_check_short_audio": "檢測過短音訊",

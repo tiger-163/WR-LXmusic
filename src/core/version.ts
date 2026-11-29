@@ -5,7 +5,7 @@ import versionState, { type InitState } from '@/store/version/state'
 import { getIgnoreVersion, getIgnoreVersionFailTipTime, saveIgnoreVersion, saveIgnoreVersionFailTipTime } from '@/utils/data'
 import { showVersionModal } from '@/navigation'
 import { Navigation } from 'react-native-navigation'
-import { toast } from '@/utils/tools'
+import { toast, tipDialog } from '@/utils/tools'
 
 export const showModal = () => {
   if (versionState.showModal) return
@@ -75,6 +75,9 @@ export const downloadUpdate = () => {
   downloadNewVersion(versionState.versionInfo.newVersion!.version, (total: number, current: number) => {
     // console.log(total, current)
     versionActions.setProgress({ total, current })
+  }, () => {
+    // husk 定制：加速代理还没同步到新版本，已回退 GitHub 官方源，提示下载速度可能降低
+    void tipDialog({ message: global.i18n.t('version_tip_proxy_fallback') })
   }).then(async() => {
     versionActions.setVersionInfo({ status: 'downloaded' })
     await installUpdate()
