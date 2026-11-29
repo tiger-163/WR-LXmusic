@@ -332,7 +332,10 @@ export const handleGetOnlineMusicUrl = async({ musicInfo, quality, onToggleSourc
       console.log('upstream toggle source failed, fallback to backup sources:', toggleErr?.message)
     }
     if (otherSourceResult) return otherSourceResult
-    // husk 定制：原版换源失败后，再按用户配置的顺序尝试备用音源脚本列表
+    // husk 定制：仅当开启「竞争换源」时才使用定制的备用音源脚本回退。
+    // 未开启时与官方版本一致：官方「搜索匹配其他平台」流程失败后直接抛出原始错误，
+    // 不走备用音源脚本，避免默认行为偏离上游。
+    if (!settingState.setting['player.isBufferBoost']) throw err
     let backupResult: BackupUrlResult | null = null
     try {
       backupResult = await tryGetUrlFromBackupSources({ musicInfo, quality, isRefresh, silentStatus })
