@@ -7,7 +7,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.graphics.Rect;
-import android.media.MediaPlayer;
+import android.media.MediaExtractor;
+import android.media.MediaFormat;
 import android.net.Uri;
 import android.net.wifi.WifiInfo;
 import android.net.wifi.WifiManager;
@@ -34,7 +35,6 @@ import java.io.FileInputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.Objects;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 public class UtilsModule extends ReactContextBaseJavaModule {
   private final ReactApplicationContext reactContext;
@@ -240,10 +240,13 @@ public class UtilsModule extends ReactContextBaseJavaModule {
     }
   }
 
-  // husk 定制：静默校验本地音频文件能否被系统解码器正常播放。
-  // 部分音源以 HTTP 200 返回损坏/不完整/非音频内容，仅靠文件头校验无法识别，
-  // 只有 MediaPlayer.prepare() 才会暴露（典型错误 status=0x1）。
-  // prepare 成功即认为可播放；全程不 start()，不产生声音。在后台线程执行避免阻塞 JS 线程。
+  // husk 定制：静默校验本地音频文件是否为有效音频容器。
+  // 关键修正：改用 MediaExtractor 只读取容器/轨道元数据，不再用 MediaPlayer.prepare()。
+  // 原因：MediaPlayer.prepare() 依赖设备系统解码器，且与正在播放的 ExoPlayer/TrackPlayer
+  // 争抢音频解码器资源，手表等解码能力受限的设备上常出现「明明能播放却 prepare 失败
+  // (status=0x1)」，导致下载到 100% 后被误判损坏、反复换源重下。
+  // MediaExtractor 只解析容器、不解码、不占音频焦点，能识别出音轨即认为有效，
+  // 与「能否播放」高度一致且不误杀。全程不 start()、不产生声音，在后台线程执行。
   @ReactMethod
   public void verifyAudioFile(final String filePath, final Promise promise) {
     if (filePath == null || !new File(filePath).exists()) {
@@ -255,34 +258,44 @@ public class UtilsModule extends ReactContextBaseJavaModule {
       return;
     }
     new Thread(() -> {
-      MediaPlayer player = new MediaPlayer();
-      final AtomicBoolean settled = new AtomicBoolean(false);
+      MediaExtractor extractor = new MediaExtractor();
       try {
-        player.setDataSource(filePath);
-        player.prepare();
-        int duration = 0;
-        try {
-          duration = player.getDuration();
-        } catch (Exception ignored) {
+        extractor.setDataSource(filePath);
+        int trackCount = extractor.getTrackCount();
+        boolean hasAudio = false;
+        long durationUs = 0;
+        for (int i = 0; i < trackCount; i++) {
+          MediaFormat format = extractor.getTrackFormat(i);
+          String mime = format.containsKey(MediaFormat.KEY_MIME) ? format.getString(MediaFormat.KEY_MIME) : null;
+          if (mime != null && mime.startsWith("audio/")) {
+            hasAudio = true;
+            try {
+              if (format.containsKey(MediaFormat.KEY_DURATION)) {
+                durationUs = format.getLong(MediaFormat.KEY_DURATION);
+              }
+            } catch (Exception ignored) {
+            }
+            break;
+          }
         }
-        if (settled.compareAndSet(false, true)) {
-          WritableMap result = Arguments.createMap();
-          result.putBoolean("ok", true);
-          result.putInt("duration", duration > 0 ? duration : 0);
-          promise.resolve(result);
-        }
+        int durationMs = durationUs > 0 ? (int) (durationUs / 1000L) : 0;
+        WritableMap result = Arguments.createMap();
+        result.putBoolean("ok", hasAudio);
+        result.putInt("duration", durationMs);
+        if (!hasAudio) result.putString("error", "no audio track");
+        promise.resolve(result);
       } catch (Exception e) {
         Log.e("Utils", "verifyAudioFile exception: " + e.getMessage(), e);
-        if (settled.compareAndSet(false, true)) {
-          WritableMap result = Arguments.createMap();
-          result.putBoolean("ok", false);
-          result.putInt("duration", 0);
-          result.putString("error", e.getMessage() == null ? "prepare failed" : e.getMessage());
-          promise.resolve(result);
-        }
+        // 解析失败不直接判死刑：部分合法音频（罕见封装/分片）MediaExtractor 也可能读不出，
+        // 但文件头检查已通过时更可能是解析器兼容问题，交给上层按「宽容」策略处理。
+        WritableMap result = Arguments.createMap();
+        result.putBoolean("ok", false);
+        result.putInt("duration", 0);
+        result.putString("error", e.getMessage() == null ? "extract failed" : e.getMessage());
+        promise.resolve(result);
       } finally {
         try {
-          player.release();
+          extractor.release();
         } catch (Exception ignored) {
         }
       }

@@ -228,17 +228,18 @@ const validateDownloadedFile = async(filePath: string) => {
   if (/^[<{\[]/.test(text) || /^(\?xml|!doctype|html)/i.test(text)) {
     throw new Error(global.i18n.t('download_error_invalid_file'))
   }
-  // husk 定制：需求1/3——用系统解码器静默校验文件是否真能播放。
-  // 部分音源返回的音频首部正常但内容损坏/截断，文件头检查会通过，
-  // 其他软件打开才会报 Prepare failed status=0x1。这里提前拦截并换源重下。
-  let verify: { ok: boolean, duration: number }
+  // husk 定制：静默校验音频容器（原生 MediaExtractor，只解析不解码）。
+  // 关键修正：这里的校验结果只作为「辅助信号」，不再拥有一票否决权。
+  // 原因：此前用 MediaPlayer.prepare() 会与正在播放的播放器争抢解码器，
+  // 导致明明能播放的文件被误判损坏、到 100% 后反复换源重下。
+  // 现在文件头检查（上面）已能拦截 JSON/HTML/XML 错误响应；对 MediaExtractor
+  // 读不出音轨或校验超时的罕见情况，采取宽容放行——能播放的文件绝不能被校验误杀。
   try {
-    verify = await withTimeout(verifyAudioFile(filePath), 30000, global.i18n.t('download_error_verify_timeout'))
+    const verify = await withTimeout(verifyAudioFile(filePath), 15000, global.i18n.t('download_error_verify_timeout'))
+    console.log('audio verify result:', verify?.ok, verify?.duration, verify?.error)
   } catch (err: any) {
-    // 校验超时/异常时保守起见按损坏处理，触发换源重试
-    throw new Error(global.i18n.t('download_error_invalid_file'))
+    console.warn('audio verify skipped (treat as valid):', err?.message)
   }
-  if (!verify?.ok) throw new Error(global.i18n.t('download_error_invalid_file'))
 }
 
 // husk 定制：单次下载尝试——播放器已缓存则直接拼接缓存，否则用 RNFS 下载
@@ -537,11 +538,14 @@ export const playDownloadedMusic = async(id: string): Promise<boolean> => {
     showTip(global.i18n.t('download_error_source'))
     return false
   }
-  // 静默解码校验，避免播放其他软件打不开的损坏文件
-  const verify = await verifyAudioFile(filePath)
-  if (!verify.ok) {
-    showTip(global.i18n.t('download_error_invalid_file'))
-    return false
+  // husk 定制：校验仅作诊断日志，不再阻止播放。
+  // 下载时已做过文件头检查；MediaExtractor 读不出音轨不代表文件不能播，
+  // 避免因校验误判导致「已下载歌曲点播放没反应」。
+  try {
+    const verify = await verifyAudioFile(filePath)
+    console.log('play downloaded audio verify:', verify?.ok, verify?.duration, verify?.error)
+  } catch (err: any) {
+    console.warn('play downloaded audio verify skipped:', err?.message)
   }
 
   addTempPlayList([{ listId: LIST_IDS.PLAY_LATER, musicInfo: task, isTop: true }])
