@@ -65,6 +65,22 @@ export const getMusicUrl = async({ musicInfo, quality, isRefresh, allowToggleSou
   })
 }
 
+// husk 定制：供下载复用「播放已缓存」的链接。
+// 播放时 getMusicUrl 会按 getPlayQuality(player.playQuality) 决定音质并 saveMusicUrl，
+// 下载若用自身 quality 去读缓存会因音质不一致读不到。这里用与播放完全相同的音质口径
+// （优先 toggleMusicInfo，再主歌曲）读取缓存链接，做到「播放过的歌下载优先用缓存」。
+export const getCachedMusicUrlForDownload = async(musicInfo: LX.Music.MusicInfoOnline): Promise<{ url: string, musicInfo: LX.Music.MusicInfoOnline, quality: LX.Quality } | null> => {
+  const candidates: LX.Music.MusicInfoOnline[] = []
+  if (musicInfo.meta.toggleMusicInfo) candidates.push(musicInfo.meta.toggleMusicInfo)
+  candidates.push(musicInfo)
+  for (const info of candidates) {
+    const quality = getPlayQuality(settingState.setting['player.playQuality'], info)
+    const cachedUrl = await getStoreMusicUrl(info, quality)
+    if (cachedUrl) return { url: cachedUrl, musicInfo: info, quality }
+  }
+  return null
+}
+
 export const getPicUrl = async({ musicInfo, listId, isRefresh, allowToggleSource = true, onToggleSource = () => {} }: {
   musicInfo: LX.Music.MusicInfoOnline
   listId?: string | null

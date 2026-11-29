@@ -6,6 +6,7 @@ import {
   getMusicUrl as getOnlineMusicUrl,
   getPicUrl as getOnlinePicUrl,
   getLyricInfo as getOnlineLyricInfo,
+  getCachedMusicUrlForDownload as getOnlineCachedMusicUrlForDownload,
 } from './online'
 import {
   getMusicUrl as getDownloadMusicUrl,
@@ -43,6 +44,9 @@ export const getMusicUrl = async({
     return getOnlineMusicUrl({ musicInfo, isRefresh, quality, onToggleSource, allowToggleSource, silentStatus })
   }
 }
+
+// husk 定制：下载复用播放缓存的链接（按播放音质口径读取）
+export const getCachedMusicUrl = (musicInfo: LX.Music.MusicInfoOnline) => getOnlineCachedMusicUrlForDownload(musicInfo)
 
 export const getPicPath = async({
   musicInfo,

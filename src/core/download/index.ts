@@ -3,7 +3,7 @@
 import RNFS from 'react-native-fs'
 import { NativeModules } from 'react-native'
 import TrackPlayer from 'react-native-track-player'
-import { getMusicUrl } from '@/core/music'
+import { getMusicUrl, getCachedMusicUrl } from '@/core/music'
 import { downloadFile, stopDownload } from '@/utils/fs'
 import { requestStoragePermission, toast } from '@/utils/tools'
 import { readFileHead } from '@/utils/nativeModules/utils'
@@ -130,34 +130,65 @@ const buildTask = (musicInfo: LX.Music.MusicInfo | LX.Download.ListItem, quality
 // 先试该歌曲已换源的缓存信息（meta.toggleMusicInfo），失败再请求主歌曲并允许换源；
 // isRefresh 为 true 时忽略本地缓存的旧链接，重新向音源请求（链接过期时使用）
 // 同时回传实际取到链接的 musicInfo，便于下载层判断是否发生了换源
+const requestMusicUrl = async(musicInfo: LX.Music.MusicInfoOnline, quality: LX.Quality | undefined, isRefresh: boolean, allowToggleSource = true, onToggleSource?: (info?: LX.Music.MusicInfoOnline) => void): Promise<string> => {
+  return getMusicUrl({
+    musicInfo,
+    quality,
+    isRefresh,
+    allowToggleSource,
+    silentStatus: true,
+    onToggleSource,
+  })
+}
+
 const getDownloadUrl = async(task: LX.Download.ListItem, isRefresh = false): Promise<{ url: string, musicInfo: LX.Music.MusicInfoOnline }> => {
   const musicInfo = task.metadata.musicInfo
+  const downloadQuality = task.metadata.quality
+
+  // husk 定制：需求1——播放过的歌曲下载时优先复用播放缓存的链接。
+  // 缓存按「播放音质」存储，下载音质可能不同，所以走专门的播放音质口径读取；
+  // isRefresh 为 true 表示上次链接已失效，此时跳过缓存重新取链。
+  if (!isRefresh) {
+    try {
+      const cached = await getCachedMusicUrl(musicInfo)
+      if (cached?.url) {
+        console.log('download reuse played cached url:', cached.musicInfo.source, cached.quality)
+        return { url: cached.url, musicInfo: cached.musicInfo }
+      }
+    } catch (err: any) {
+      console.log('read played cached url failed:', err?.message)
+    }
+  }
+
   const toggleMusicInfo = musicInfo.meta.toggleMusicInfo
   if (toggleMusicInfo) {
     try {
-      const url = await getMusicUrl({
-        musicInfo: toggleMusicInfo,
-        quality: task.metadata.quality,
-        isRefresh,
-        allowToggleSource: false,
-        silentStatus: true,
-      })
+      const url = await requestMusicUrl(toggleMusicInfo as LX.Music.MusicInfoOnline, downloadQuality, isRefresh, false)
       if (url) return { url, musicInfo: toggleMusicInfo as LX.Music.MusicInfoOnline }
     } catch (err: any) {
       console.log('download toggle music url failed:', err?.message)
     }
   }
+
   // husk 定制：onToggleSource 会回传换源后真正命中的歌曲信息，
   // 用于识别"已换源"，避免把原曲信息套到换源后的链接上
   let toggledInfo: LX.Music.MusicInfoOnline | null = null
-  const url = await getMusicUrl({
-    musicInfo,
-    quality: task.metadata.quality,
-    isRefresh,
-    allowToggleSource: true,
-    silentStatus: true,
-    onToggleSource: (info) => { if (info) toggledInfo = info },
-  })
+  const onToggleSource = (info?: LX.Music.MusicInfoOnline) => { if (info) toggledInfo = info }
+
+  // 先用下载音质取链
+  try {
+    const url = await requestMusicUrl(musicInfo, downloadQuality, isRefresh, true, onToggleSource)
+    if (url) return { url, musicInfo: toggledInfo ?? musicInfo }
+  } catch (err: any) {
+    console.warn('download get url with download quality failed:', err?.message)
+  }
+
+  // husk 定制：需求2——下载音质取链失败时，回退到「播放同款」取链：
+  // 不指定 quality，让 getMusicUrl 用 getPlayQuality(player.playQuality) 决定音质，
+  // 并复用完全一致的换源流程，确保能播放的歌曲一定能下载。
+  console.log('download fallback to playback url logic (play quality)')
+  toggledInfo = null
+  const url = await requestMusicUrl(musicInfo, undefined, isRefresh, true, onToggleSource)
   return { url, musicInfo: toggledInfo ?? musicInfo }
 }
 
