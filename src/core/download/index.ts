@@ -33,6 +33,42 @@ const getExt = (url: string, fallback: string) => {
   const match = url.split(/[?#]/)[0].match(/\.([a-zA-Z0-9]{1,5})$/)
   return match ? match[1].toLowerCase() : fallback
 }
+
+// husk 定制：根据文件头 magic bytes 识别音频真实格式。
+// 大量音源把 m4a/flac/ogg 的链接伪装成 .mp3，只按 URL 保存会导致
+// 外部播放器按错误格式解析，报「Prepare failed: status=0x1」无法播放。
+const detectAudioExtFromHead = (head: string): string | null => {
+  if (!head || head.length < 4) return null
+  const at = (i: number) => head.charCodeAt(i) & 0xff
+  if (head.startsWith('ID3')) return 'mp3'
+  if (at(0) === 0xff) {
+    const b1 = at(1)
+    if ((b1 & 0xe0) === 0xe0) return (b1 & 0x06) === 0 ? 'aac' : 'mp3'
+  }
+  if (head.length >= 8 && head.slice(4, 8) === 'ftyp') return 'm4a'
+  if (head.startsWith('fLaC')) return 'flac'
+  if (head.startsWith('OggS')) return 'ogg'
+  if (head.startsWith('RIFF') && head.slice(8, 12) === 'WAVE') return 'wav'
+  if (head.startsWith('MAC ')) return 'ape'
+  if (head.startsWith('wvPK')) return 'wv'
+  if (head.startsWith('#!AMR')) return 'amr'
+  return null
+}
+
+// husk 定制：把原生 MediaExtractor 读到的 MIME 映射为扩展名，作为文件头识别的补充
+const mimeToExt = (mime?: string): string | null => {
+  if (!mime) return null
+  const m = mime.toLowerCase()
+  if (m.includes('mpeg')) return 'mp3'
+  if (m.includes('mp4') || m.includes('m4a')) return 'm4a'
+  if (m.includes('flac')) return 'flac'
+  if (m.includes('ogg')) return 'ogg'
+  if (m.includes('wav')) return 'wav'
+  if (m.includes('aac')) return 'aac'
+  if (m.includes('amr')) return 'amr'
+  return null
+}
+
 const ensureDir = async() => {
   const downloadDir = `${RNFS.ExternalStorageDirectoryPath}/Download`
   if (!await RNFS.exists(downloadDir)) await RNFS.mkdir(downloadDir)
@@ -216,7 +252,7 @@ const fetchDownloadUrl = async(task: LX.Download.ListItem, forceRefresh = false)
 // husk 定制：下载结果校验——部分音源会以 HTTP 200 返回错误 JSON/HTML（或被运营商劫持），
 // 必须确认落盘的是真正的音频，否则会得到一个能"下载成功"但无法播放的文件
 const MIN_AUDIO_BYTES = 8 * 1024
-const validateDownloadedFile = async(filePath: string) => {
+const validateDownloadedFile = async(filePath: string): Promise<string | null> => {
   const stat = await RNFS.stat(filePath)
   const size = Number(stat.size) || 0
   if (size < MIN_AUDIO_BYTES) throw new Error(global.i18n.t('download_error_invalid_file'))
@@ -228,24 +264,30 @@ const validateDownloadedFile = async(filePath: string) => {
   if (/^[<{\[]/.test(text) || /^(\?xml|!doctype|html)/i.test(text)) {
     throw new Error(global.i18n.t('download_error_invalid_file'))
   }
+  // husk 定制：识别真实格式，返回给上层修正保存扩展名。
+  // 这是「下载后外部软件打不开 / Prepare failed status=0x1」的根因修复：
+  // URL 里的 .mp3 常常只是伪装，文件内容其实是 m4a/flac/ogg 等。
+  let realExt = detectAudioExtFromHead(head)
   // husk 定制：静默校验音频容器（原生 MediaExtractor，只解析不解码）。
-  // 关键修正：这里的校验结果只作为「辅助信号」，不再拥有一票否决权。
+  // 校验结果只作为「辅助信号」，不再拥有一票否决权。
   // 原因：此前用 MediaPlayer.prepare() 会与正在播放的播放器争抢解码器，
   // 导致明明能播放的文件被误判损坏、到 100% 后反复换源重下。
   // 现在文件头检查（上面）已能拦截 JSON/HTML/XML 错误响应；对 MediaExtractor
   // 读不出音轨或校验超时的罕见情况，采取宽容放行——能播放的文件绝不能被校验误杀。
   try {
     const verify = await withTimeout(verifyAudioFile(filePath), 15000, global.i18n.t('download_error_verify_timeout'))
-    console.log('audio verify result:', verify?.ok, verify?.duration, verify?.error)
+    console.log('audio verify result:', verify?.ok, verify?.duration, verify?.error, verify?.mime)
+    if (!realExt && verify?.mime) realExt = mimeToExt(verify.mime)
   } catch (err: any) {
     console.warn('audio verify skipped (treat as valid):', err?.message)
   }
+  return realExt
 }
 
 // husk 定制：单次下载尝试——播放器已缓存则直接拼接缓存，否则用 RNFS 下载
 // 注意：filePath 必须由调用方显式传入当前有效路径，不能读 task.metadata.filePath，
 // 因为 updateDownloadTask 每次都会生成新对象，task 只是创建时的快照（旧路径）
-const downloadOnce = async(id: string, url: string, filePath: string) => {
+const downloadOnce = async(id: string, url: string, filePath: string): Promise<string | null> => {
   let bytesWritten = 0
   // husk 定制：下载进度每 8KB 触发一次会疯狂刷新 UI 并 AsyncStorage 落盘，
   // 在手表上会把 JS 线程占满，表现为下载期间所有按钮点不动。这里做双层节流。
@@ -257,11 +299,10 @@ const downloadOnce = async(id: string, url: string, filePath: string) => {
       const nativeTrackPlayer = (NativeModules as any).TrackPlayerModule
       await nativeTrackPlayer.exportCachedAudio(url, filePath)
       try {
-        await validateDownloadedFile(filePath)
+        return await validateDownloadedFile(filePath)
       } catch (err: any) {
         throw new DownloadAttemptError(err?.message ?? global.i18n.t('download_error_invalid_file'), 'validate')
       }
-      return
     }
   } catch (cacheErr: any) {
     console.warn('export from cache failed, fallback download:', cacheErr?.message)
@@ -295,7 +336,7 @@ const downloadOnce = async(id: string, url: string, filePath: string) => {
     const result = await withTimeout(promise, 300000, global.i18n.t('download_error_timeout'))
     if (result.statusCode < 200 || result.statusCode >= 300) throw new DownloadAttemptError(`HTTP ${result.statusCode}`, 'download', bytesWritten)
     try {
-      await validateDownloadedFile(filePath)
+      return await validateDownloadedFile(filePath)
     } catch (err: any) {
       throw new DownloadAttemptError(err?.message ?? global.i18n.t('download_error_invalid_file'), 'validate', bytesWritten)
     }
@@ -372,7 +413,20 @@ const runTask = async(task: LX.Download.ListItem) => {
         // task 是任务创建时的快照，updateDownloadTask 每次都会换新对象，
         // 读旧路径会导致：1) 清错文件；2) 写入与状态记录不一致的路径；
         // 3) 重试时 getTargetPath 另存为 "歌名 (1).xxx"，进度回到 1%
-        await downloadOnce(id, url, finalPath)
+        const realExt = await downloadOnce(id, url, finalPath)
+        // husk 定制：按文件真实内容修正扩展名。
+        // 音源常把 m4a/flac/ogg 伪装成 .mp3，若不修正，外部播放器会按 mp3
+        // 解析实际是 m4a 的文件，导致「Prepare failed: status=0x1」无法播放。
+        if (realExt && realExt !== ext) {
+          const renamedPath = await getTargetPath(task.metadata.fileName, realExt)
+          await RNFS.moveFile(finalPath, renamedPath)
+          finalPath = renamedPath
+          currentPath = finalPath
+          ext = realExt
+          updateDownloadTask(id, {
+            metadata: { ...task.metadata, musicInfo: currentMusicInfo, url, filePath: finalPath, ext: ext as LX.Download.FileExt },
+          })
+        }
         break
       } catch (attemptErr: any) {
         runningJobs.delete(id)

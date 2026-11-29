@@ -28,7 +28,7 @@ export const readFileHead = async(filePath: string, length = 64): Promise<string
 // husk 定制：静默用系统解码器校验本地音频能否正常播放。
 // 返回 { ok, duration }，ok=false 说明文件损坏/不完整/非音频，需换源重下。
 // 老版本客户端没有该方法时返回 ok=true，避免误杀。
-export const verifyAudioFile = async(filePath: string): Promise<{ ok: boolean, duration: number, error?: string }> => {
+export const verifyAudioFile = async(filePath: string): Promise<{ ok: boolean, duration: number, mime?: string, error?: string }> => {
   if (!UtilsModule?.verifyAudioFile) return { ok: true, duration: 0 }
   return UtilsModule.verifyAudioFile(filePath)
 }

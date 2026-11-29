@@ -264,11 +264,13 @@ public class UtilsModule extends ReactContextBaseJavaModule {
         int trackCount = extractor.getTrackCount();
         boolean hasAudio = false;
         long durationUs = 0;
+        String audioMime = null;
         for (int i = 0; i < trackCount; i++) {
           MediaFormat format = extractor.getTrackFormat(i);
           String mime = format.containsKey(MediaFormat.KEY_MIME) ? format.getString(MediaFormat.KEY_MIME) : null;
           if (mime != null && mime.startsWith("audio/")) {
             hasAudio = true;
+            audioMime = mime;
             try {
               if (format.containsKey(MediaFormat.KEY_DURATION)) {
                 durationUs = format.getLong(MediaFormat.KEY_DURATION);
@@ -282,6 +284,7 @@ public class UtilsModule extends ReactContextBaseJavaModule {
         WritableMap result = Arguments.createMap();
         result.putBoolean("ok", hasAudio);
         result.putInt("duration", durationMs);
+        if (audioMime != null) result.putString("mime", audioMime);
         if (!hasAudio) result.putString("error", "no audio track");
         promise.resolve(result);
       } catch (Exception e) {
