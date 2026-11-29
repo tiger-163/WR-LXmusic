@@ -606,18 +606,23 @@ export interface BuiltinSourceInfo {
   allowShowUpdateAlert: boolean
   script: string
 }
+// husk 定制：历史内置源 ID。这些源的后端已大量失效，升级时需要把选中项迁移到新源。
+export const LEGACY_BUILTIN_IDS = [
+  'user_api_builtin_033', 'user_api_builtin_034', 'user_api_builtin_048',
+  'user_api_builtin_094', 'user_api_builtin_099', 'user_api_builtin_100',
+  'user_api_builtin_101',
+]
+
 export const importBuiltinUserApis = async(builtin: BuiltinSourceInfo[]): Promise<boolean> => {
   if (!builtin?.length) return false
   // 确保列表已加载
   await getUserApiList()
 
-  const existingIds = new Set(userApis.map(api => api.id))
+  const existing = new Map(userApis.map(api => [api.id, api]))
   const batch: Array<[string, any]> = []
   let changed = false
 
   for (const source of builtin) {
-    // 已存在的内置源：跳过（保持用户可能做出的调整），保证幂等与启动性能
-    if (existingIds.has(source.id)) continue
     const info: LX.UserApi.UserApiInfo = {
       id: source.id,
       name: source.name,
@@ -627,10 +632,18 @@ export const importBuiltinUserApis = async(builtin: BuiltinSourceInfo[]): Promis
       version: source.version,
       allowShowUpdateAlert: source.allowShowUpdateAlert ?? false,
     }
-    userApis.push(info)
-    existingIds.add(source.id)
-    batch.push([`${userApiPrefix}${source.id}`, source.script])
-    changed = true
+    const target = existing.get(source.id)
+    if (!target) {
+      userApis.push(info)
+      existing.set(source.id, info)
+      batch.push([`${userApiPrefix}${source.id}`, source.script])
+      changed = true
+    } else if (target.version !== source.version) {
+      // husk 定制：版本变化时覆盖脚本，让老用户可以随 App 升级拿到修复后的音源
+      Object.assign(target, info)
+      batch.push([`${userApiPrefix}${source.id}`, source.script])
+      changed = true
+    }
   }
 
   if (!changed) return false
