@@ -1,4 +1,4 @@
-// husk 定制：把当前播放的歌曲导出到公共 Download/WR:LXmusic 目录
+// husk 定制：把当前播放的歌曲导出到公共 Download/WR-LXmusic 目录
 import RNFS from 'react-native-fs'
 import { NativeModules } from 'react-native'
 import TrackPlayer from 'react-native-track-player'
@@ -7,7 +7,7 @@ import { getMusicUrl } from '@/core/music'
 import { downloadFile } from '@/utils/fs'
 import { requestStoragePermission, toast } from '@/utils/tools'
 
-const DIR_NAME = 'WR:LXmusic'
+const DIR_NAME = 'WR-LXmusic'
 
 // husk 定制：长提示居中显示，避免在小屏手表上一闪而过看不到
 const showTip = (message: string) => toast(message, 'long', 'center')

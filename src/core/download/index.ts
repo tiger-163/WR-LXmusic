@@ -22,7 +22,7 @@ import {
 } from '@/store/download/action'
 
 const CANCELLED = 'DOWNLOAD_TASK_CANCELLED'
-const DIR_NAME = 'WR:LXmusic'
+const DIR_NAME = 'WR-LXmusic'
 
 // 待跳转定位的任务 id（页面挂载时读取，避免事件先于页面监听发出）
 let pendingJumpId: string | null = null
