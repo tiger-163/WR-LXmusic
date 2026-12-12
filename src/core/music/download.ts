@@ -15,12 +15,12 @@ export const getMusicUrl = async({ musicInfo, isRefresh, allowToggleSource = tru
   onToggleSource?: (musicInfo?: LX.Music.MusicInfoOnline) => void
   allowToggleSource?: boolean
 }): Promise<string> => {
-  // husk 定制：已下载歌曲优先播放本地文件（下载时已通过解码器校验，本地文件可靠），
-  // 避免再次在线取链导致音源失效/换源问题。刷新链接(isRefresh)或文件已丢失时回退在线取链。
-  if (!isRefresh) {
-    const filePath = musicInfo.metadata.filePath
-    if (filePath && await existsFile(filePath)) return filePath
-  }
+  // husk 定制：已下载歌曲始终播放本地文件，绝不因为 isRefresh 改走在线取链。
+  // 之前 isRefresh=true 时会跳到本地文件、改用网络，导致播放下载歌曲出现
+  // 「URL 过期，正在重新获取」然后变成网络播放。只有本地文件确实丢失时才
+  // 在线兜底，保证「能下载就能本地播」。
+  const filePath = musicInfo.metadata.filePath
+  if (filePath && await existsFile(filePath)) return filePath
 
   return getOnlineMusicUrl({ musicInfo: musicInfo.metadata.musicInfo, isRefresh, onToggleSource, allowToggleSource })
 }

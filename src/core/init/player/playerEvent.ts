@@ -8,6 +8,12 @@ import { setNowPlayTime } from '@/core/player/progress'
 import { checkAudioDurationBroken } from '@/core/player/audioDurationCheck'
 
 
+// husk 定制：下载歌曲（ListItem）始终播放本地文件，绝不因加载超时/播放错误
+// 走「刷新 URL → 在线取链」流程，否则会出现「URL 过期，正在重新获取」后用网络播放。
+const isDownloadedMusic = (musicInfo: LX.Music.MusicInfo | LX.Download.ListItem | null | undefined): boolean => {
+  return !!musicInfo && 'progress' in musicInfo
+}
+
 export default () => {
   let retryNum = 0
   let prevTimeoutId: string | null = null
@@ -29,6 +35,11 @@ export default () => {
         prevTimeoutId = null
         void playNext(true)
       } else {
+        // husk 定制：下载歌曲加载超时不走网络刷新，直接切下一首
+        if (isDownloadedMusic(playerState.playMusicInfo.musicInfo)) {
+          void playNext(true)
+          return
+        }
         prevTimeoutId = playerState.musicInfo.id
         if (playerState.playMusicInfo.musicInfo) setMusicUrl(playerState.playMusicInfo.musicInfo, true)
       }
@@ -93,6 +104,14 @@ export default () => {
     if (!playerState.musicInfo.id) return
     clearLoadingTimeout()
     if (global.lx.isPlayedStop) return
+    // husk 定制：下载歌曲本地文件出错时，刷新 URL 会让它改走在线取链，
+    // 出现「URL 过期，正在重新获取」后用网络播放。这里直接跳过刷新，
+    // 保留本地语义：提示文件异常并在 5 秒后切下一首。
+    if (isDownloadedMusic(playerState.playMusicInfo.musicInfo)) {
+      setStatusText(global.i18n.t('download_error_source'))
+      setTimeout(addDelayNextTimeout)
+      return
+    }
     if (playerState.playMusicInfo.musicInfo && retryNum < 2) { // 若音频URL无效则尝试刷新2次URL
       let musicInfo = playerState.playMusicInfo.musicInfo
       void getPosition().then((position) => {
