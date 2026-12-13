@@ -592,16 +592,11 @@ export const playDownloadedMusic = async(id: string): Promise<boolean> => {
     showTip(global.i18n.t('download_error_source'))
     return false
   }
-  // husk 定制：校验仅作诊断日志，不再阻止播放。
-  // 下载时已做过文件头检查；MediaExtractor 读不出音轨不代表文件不能播，
-  // 避免因校验误判导致「已下载歌曲点播放没反应」。
-  try {
-    const verify = await verifyAudioFile(filePath)
-    console.log('play downloaded audio verify:', verify?.ok, verify?.duration, verify?.error)
-  } catch (err: any) {
-    console.warn('play downloaded audio verify skipped:', err?.message)
-  }
-
+  // husk 定制：播放路径绝不调用原生 MediaExtractor 校验。
+  // 原因：verifyAudioFile 在手表等资源受限设备上可能长时间卡住甚至 native 崩溃，
+  // 造成「点播放卡死 → 黑屏」。它此前仅用于打诊断日志、不参与任何判断，
+  // 却阻塞了 addTempPlayList/playNext。下载完成时已做文件头检查，这里直接播放即可；
+  // 真有损坏交给播放器的 error 事件处理。
   addTempPlayList([{ listId: LIST_IDS.PLAY_LATER, musicInfo: task, isTop: true }])
   // 无论当前是否有歌在播都立即切到这首下载歌曲，并同步刷新正在播放的信息
   void playNext()

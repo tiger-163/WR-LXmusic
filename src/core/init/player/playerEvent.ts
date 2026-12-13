@@ -106,10 +106,12 @@ export default () => {
     if (global.lx.isPlayedStop) return
     // husk 定制：下载歌曲本地文件出错时，刷新 URL 会让它改走在线取链，
     // 出现「URL 过期，正在重新获取」后用网络播放。这里直接跳过刷新，
-    // 保留本地语义：提示文件异常并在 5 秒后切下一首。
+    // 保留本地语义：提示文件异常并停止播放。
+    // 关键：不要 addDelayNextTimeout 自动切歌——若播放列表里仍是这首下载歌曲
+    // （单曲/仅一首），会陷入「失败→5秒后重播→再失败」的死循环，表现为卡死/黑屏。
     if (isDownloadedMusic(playerState.playMusicInfo.musicInfo)) {
       setStatusText(global.i18n.t('download_error_source'))
-      setTimeout(addDelayNextTimeout)
+      if (!isEmpty()) void setStop()
       return
     }
     if (playerState.playMusicInfo.musicInfo && retryNum < 2) { // 若音频URL无效则尝试刷新2次URL
