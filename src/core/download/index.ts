@@ -7,9 +7,6 @@ import { getMusicUrl, getCachedMusicUrl } from '@/core/music'
 import { downloadFile, stopDownload } from '@/utils/fs'
 import { requestStoragePermission, toast } from '@/utils/tools'
 import { readFileHead, verifyAudioFile } from '@/utils/nativeModules/utils'
-import { addTempPlayList } from '@/core/player/tempPlayList'
-import { playNext } from '@/core/player/player'
-import { LIST_IDS } from '@/config/constant'
 import playerState from '@/store/player/state'
 import { setNavActiveId } from '@/core/common'
 import { pop, popTo } from '@/navigation/utils'
@@ -580,27 +577,6 @@ export const removeTask = (id: string) => {
   if (jobId != null) { stopDownload(jobId); runningJobs.delete(id) }
   pausedIds.delete(id)
   removeDownloadTask(id)
-}
-
-// husk 定制：播放已下载歌曲——校验本地文件后，加入临时播放列表顶部并立即播放，
-// 同步刷新正在播放的歌曲信息与播放页。
-export const playDownloadedMusic = async(id: string): Promise<boolean> => {
-  const task = getDownloadTask(id)
-  if (!task?.isComplate) return false
-  const filePath = task.metadata.filePath
-  if (!filePath || !await RNFS.exists(filePath)) {
-    showTip(global.i18n.t('download_error_source'))
-    return false
-  }
-  // husk 定制：播放路径绝不调用原生 MediaExtractor 校验。
-  // 原因：verifyAudioFile 在手表等资源受限设备上可能长时间卡住甚至 native 崩溃，
-  // 造成「点播放卡死 → 黑屏」。它此前仅用于打诊断日志、不参与任何判断，
-  // 却阻塞了 addTempPlayList/playNext。下载完成时已做文件头检查，这里直接播放即可；
-  // 真有损坏交给播放器的 error 事件处理。
-  addTempPlayList([{ listId: LIST_IDS.PLAY_LATER, musicInfo: task, isTop: true }])
-  // 无论当前是否有歌在播都立即切到这首下载歌曲，并同步刷新正在播放的信息
-  void playNext()
-  return true
 }
 
 // 显示已下载文件的保存路径
