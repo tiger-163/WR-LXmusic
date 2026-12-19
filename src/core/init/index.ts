@@ -1,5 +1,4 @@
-import { initSetting, showPactModal, updateSetting } from '@/core/common'
-import { LEGACY_BUILTIN_IDS } from '@/utils/data'
+import { initSetting, showPactModal } from '@/core/common'
 import { UI_FORCE_SCALE } from '@/config/uiScale'
 import registerPlaybackService from '@/plugins/player/service'
 import initTheme from './theme'
@@ -53,14 +52,9 @@ export default async() => {
   await initUserApi(setting)
   bootLog('User Api inited.')
 
-  // husk 定制：旧内置音源后端已失效，升级后把选中的源迁移到新版内置源，否则会一直初始化失败
-  if (LEGACY_BUILTIN_IDS.includes(setting['common.apiSource'])) {
-    const newId = 'user_api_builtin_208'
-    setting['common.apiSource'] = newId
-    updateSetting({ 'common.apiSource': newId })
-    bootLog(`Migrated api source to ${newId}.`)
-  }
-
+  // husk 定制：内置音源已移除，改为用户通过 zip 自行导入。
+  // 若配置里仍指向旧的内置源 ID，加载失败时 setApiSource 已有兜底逻辑，
+  // 这里不再强行迁移到某个内置源。
   setApiSource(setting['common.apiSource'])
   bootLog('Api inited.')
 
