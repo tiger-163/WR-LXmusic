@@ -35,9 +35,9 @@ export default ({ componentId }: { componentId: string }) => {
     return {
       width: imgWidth,
       height: imgWidth,
-      borderRadius: wear.enabled ? Math.min(wear.cardRadius, imgWidth * 0.5) : 2,
+      borderRadius: Math.min(wear.cardRadius, imgWidth * 0.5),
     }
-  }, [statusBarHeight, winHeight, winWidth, wear.enabled, wear.cardRadius])
+  }, [statusBarHeight, winHeight, winWidth, wear.cardRadius])
 
   return (
     <View style={styles.container}>

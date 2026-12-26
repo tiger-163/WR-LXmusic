@@ -19,10 +19,10 @@ export default memo(({ disabled, size = 14, onPress, children }: ButtonProps) =>
       style={{
         ...styles.button,
         backgroundColor: theme['c-button-background'],
-        borderRadius: wear.enabled ? wear.pillRadius : 4,
-        paddingHorizontal: wear.enabled ? 16 : 10,
-        paddingVertical: wear.enabled ? 8 : 5,
-        minHeight: wear.enabled ? wear.touchTarget : undefined,
+        borderRadius: wear.pillRadius,
+        paddingHorizontal: 16,
+        paddingVertical: 8,
+        minHeight: wear.touchTarget,
         justifyContent: 'center',
       }}
       onPress={onPress}

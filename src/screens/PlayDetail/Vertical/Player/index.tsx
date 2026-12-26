@@ -18,14 +18,14 @@ export default memo(() => {
     <View
       style={{
         ...styles.container,
-        ...(wear.enabled ? {
+        ...{
           backgroundColor: theme['c-primary-background'],
           borderRadius: wear.cardRadius,
           marginHorizontal: wear.gap,
           marginBottom: wear.gap,
           paddingHorizontal: 12,
           paddingBottom: 10,
-        } : null),
+        },
       }}
       nativeID={NAV_SHEAR_NATIVE_IDS.playDetail_player}
     >

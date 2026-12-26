@@ -64,9 +64,9 @@ export default memo(({ item, index, showSource, onPress, onLongPress, onShowMenu
     <View style={{
       ...styles.listItem,
       width: rowInfo.rowWidth,
-      height: wear.enabled ? Math.max(ITEM_HEIGHT, wear.touchTarget) : ITEM_HEIGHT,
+      height: Math.max(ITEM_HEIGHT, wear.touchTarget),
       backgroundColor: isSelected ? theme['c-primary-background-hover'] : 'rgba(0,0,0,0)',
-      ...(wear.enabled ? { borderRadius: wear.itemRadius, marginVertical: 1, paddingLeft: 4 } : null),
+      ...{ borderRadius: wear.itemRadius, marginVertical: 1, paddingLeft: 4 },
     }}>
       <TouchableOpacity style={styles.listItemLeft} onPress={() => { onPress(item, index) }} onLongPress={() => { onLongPress(item, index) }}>
         <Text style={styles.sn} size={13} color={theme['c-300']}>{index + 1}</Text>

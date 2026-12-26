@@ -57,7 +57,7 @@ export default forwardRef<HeaderBarType, HeaderBarProps>(({ onSourceChange, onTi
     <View style={{
       ...styles.searchBar,
       borderBottomColor: theme['c-border-background'],
-      ...(wear.enabled ? {
+      ...{
         height: wear.touchTarget + 10,
         borderBottomWidth: 0,
         borderRadius: wear.pillRadius,
@@ -66,7 +66,7 @@ export default forwardRef<HeaderBarType, HeaderBarProps>(({ onSourceChange, onTi
         paddingRight: 6,
         paddingLeft: 4,
         alignItems: 'center',
-      } : null),
+      },
     }}>
       <View style={styles.selector}>
         <SourceSelector ref={sourceSelectorRef} onSourceChange={onSourceChange} center />

@@ -607,12 +607,8 @@
   "source_broken_disable": "停用並換源",
   "source_broken_keep": "不停用，換源",
   "source_broken_disabled_tip": "已將音源「{name}」標記為失效，並清空了當前自訂音源。請前往 設定 → 音源 重新選擇。",
-  "setting_basic_ui_style": "介面風格",
-  "setting_basic_ui_style_default": "預設樣式",
-  "setting_basic_ui_style_wear_m3": "Wear M3 風格（圓螢幕優化）",
-  "setting_basic_ui_style_tip": "Wear M3 風格會使用圓形螢幕安全留白、大圓角卡片與更易點按的按鈕，並自動啟用配套亮/暗主題",
-  "setting_basic_ui_style_wear_m3_enabled": "已開啟 Wear M3 風格",
-  "setting_basic_ui_style_applied": "介面風格已切換，部分樣式將在重啟後完全生效",
   "theme_wear_m3": "Wear M3 亮色",
-  "theme_wear_m3_dark": "Wear M3 暗色"
+  "theme_wear_m3_dark": "Wear M3 暗色",
+  "player_cover": "封面",
+  "player_lyric": "歌詞"
 }

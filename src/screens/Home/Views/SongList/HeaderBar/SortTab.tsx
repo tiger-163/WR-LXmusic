@@ -48,12 +48,12 @@ export default forwardRef<SortTabType, SortTabProps>(({ onSortChange }, ref) => 
         sorts.map(s => (
           <TouchableOpacity style={{
             ...styles.button,
-            ...(wear.enabled ? { borderRadius: wear.pillRadius, backgroundColor: activeId == s.id ? theme['c-primary-background'] : 'transparent', paddingLeft: 10, paddingRight: 10, marginHorizontal: 1 } : null),
+            ...{ borderRadius: wear.pillRadius, backgroundColor: activeId == s.id ? theme['c-primary-background'] : 'transparent', paddingLeft: 10, paddingRight: 10, marginHorizontal: 1 },
           }} onPress={() => { handleSortChange(s.id) }} key={s.id}>
             <Text style={{
               ...styles.buttonText,
               borderBottomColor: activeId == s.id ? theme['c-primary-background-active'] : 'transparent',
-              ...(wear.enabled ? { borderBottomWidth: 0 } : null),
+              ...{ borderBottomWidth: 0 },
             }} color={activeId == s.id ? theme['c-primary-font-active'] : theme['c-font']}>{s.label}</Text>
           </TouchableOpacity>
         ))

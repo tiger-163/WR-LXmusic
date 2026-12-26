@@ -31,7 +31,7 @@ const ActionBtn = ({ label, onPress }: { label: string, onPress: () => void }) =
   return (
     <TouchableOpacity style={{
       ...styles.actionBtn,
-      ...(wear.enabled ? { borderRadius: wear.pillRadius, minHeight: wear.touchTarget, backgroundColor: theme['c-primary-background'] } : null),
+      ...{ borderRadius: wear.pillRadius, minHeight: wear.touchTarget, backgroundColor: theme['c-primary-background'] },
     }} onPress={onPress}>
       <Text size={11} color={theme['c-primary-dark-100']}>{label}</Text>
     </TouchableOpacity>
@@ -85,9 +85,9 @@ export default () => {
     return (
       <View style={{
         ...styles.item,
-        height: wear.enabled ? Math.max(ITEM_HEIGHT, wear.touchTarget) : ITEM_HEIGHT,
+        height: Math.max(ITEM_HEIGHT, wear.touchTarget),
         borderBottomColor: theme['c-border-background'],
-        ...(wear.enabled ? { borderRadius: wear.itemRadius, marginHorizontal: 4, marginVertical: 1, borderBottomWidth: 0, backgroundColor: theme['c-primary-background'] } : null),
+        ...{ borderRadius: wear.itemRadius, marginHorizontal: 4, marginVertical: 1, borderBottomWidth: 0, backgroundColor: theme['c-primary-background'] },
       }}>
         <View style={styles.sn}><Text size={13} color={theme['c-300']}>{list.indexOf(item) + 1}</Text></View>
         <View style={styles.info}>
@@ -130,7 +130,7 @@ export default () => {
             style={{
               ...styles.tab,
               borderBottomColor: tab == tabItem.id ? theme['c-primary-dark-100'] : 'transparent',
-              ...(wear.enabled ? { borderRadius: wear.pillRadius, marginHorizontal: 2, marginVertical: 4, borderBottomWidth: 0, backgroundColor: tab == tabItem.id ? theme['c-primary-background'] : 'transparent', minHeight: wear.touchTarget, justifyContent: 'center' } : null),
+              ...{ borderRadius: wear.pillRadius, marginHorizontal: 2, marginVertical: 4, borderBottomWidth: 0, backgroundColor: tab == tabItem.id ? theme['c-primary-background'] : 'transparent', minHeight: wear.touchTarget, justifyContent: 'center' },
             }}
             onPress={() => setTab(tabItem.id)}>
             <Text size={13} color={tab == tabItem.id ? theme['c-primary-dark-100'] : theme['c-400']}>{tabItem.label}</Text>

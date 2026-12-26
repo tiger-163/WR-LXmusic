@@ -42,15 +42,12 @@ export default ({ item, activeId, index, longPressIndex, onBoundChange, onShowMe
       ref={buttonRef}
       style={{
         ...styles.button,
-        backgroundColor: index == longPressIndex ? theme['c-button-background-active'] : undefined,
-        ...(wear.enabled ? {
-          borderRadius: wear.itemRadius,
-          marginVertical: 1,
-          paddingLeft: 10,
-          paddingRight: 10,
-          minHeight: wear.touchTarget,
-          backgroundColor: active ? theme['c-primary-background-hover'] : (index == longPressIndex ? theme['c-button-background-active'] : undefined),
-        } : null),
+        borderRadius: wear.itemRadius,
+        marginVertical: 1,
+        paddingLeft: 10,
+        paddingRight: 10,
+        minHeight: wear.touchTarget,
+        backgroundColor: active ? theme['c-primary-background-hover'] : (index == longPressIndex ? theme['c-button-background-active'] : undefined),
       }}
       key={item.id} onLongPress={setPosition}
       onPress={() => { onBoundChange(item) }}

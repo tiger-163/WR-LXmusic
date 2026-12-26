@@ -29,7 +29,7 @@ const ListItem = memo(({ id, activeId, onPress }: {
     <View style={{
       ...styles.listItem,
       backgroundColor: active ? theme['c-primary-background-active'] : 'transparent',
-      ...(wear.enabled ? { borderRadius: wear.pillRadius, height: Math.max(styles.listItem.height, wear.touchTarget), paddingLeft: 12, paddingRight: 12 } : null),
+      ...{ borderRadius: wear.pillRadius, height: Math.max(styles.listItem.height, wear.touchTarget), paddingLeft: 12, paddingRight: 12 },
     }}>
       <TouchableOpacity style={styles.listName} onPress={handlePress}>
         <Text numberOfLines={1} color={active ? theme['c-primary-font'] : theme['c-font']}>{t(`setting_${id}`)}</Text>
@@ -62,8 +62,8 @@ export default ({ onChangeId }: {
     <ScrollView horizontal style={{
       ...styles.container,
       borderBottomColor: theme['c-border-background'],
-      ...(wear.enabled ? { height: wear.touchTarget + 20, borderBottomWidth: 0, opacity: 1 } : null),
-    }} contentContainerStyle={{ ...styles.contentContainer, ...(wear.enabled ? { alignItems: 'center' } : null) }} keyboardShouldPersistTaps={'always'}>
+      ...{ height: wear.touchTarget + 20, borderBottomWidth: 0, opacity: 1 },
+    }} contentContainerStyle={{ ...styles.contentContainer, ...{ alignItems: 'center' } }} keyboardShouldPersistTaps={'always'}>
       {
         SETTING_SCREENS.map(id => <ListItem key={id} id={id} activeId={activeId} onPress={handleChangeId} />)
       }

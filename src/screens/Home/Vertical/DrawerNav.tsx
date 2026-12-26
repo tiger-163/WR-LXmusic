@@ -82,12 +82,8 @@ const MenuItem = ({ id, icon, onPress }: {
   const activeId = useNavActiveId()
   const theme = useTheme()
   const wear = useWearM3Tokens()
-  const itemStyle = wear.enabled
-    ? { ...styles.menuItem, borderRadius: wear.pillRadius, marginHorizontal: 12, marginVertical: 2, paddingTop: 15, paddingBottom: 15, paddingLeft: 18, paddingRight: 18, minHeight: wear.touchTarget }
-    : styles.menuItem
-  const activeItemStyle = wear.enabled
-    ? { ...itemStyle, backgroundColor: theme['c-primary-background'] }
-    : itemStyle
+  const itemStyle = { ...styles.menuItem, borderRadius: wear.pillRadius, marginHorizontal: 12, marginVertical: 2, paddingTop: 15, paddingBottom: 15, paddingLeft: 18, paddingRight: 18, minHeight: wear.touchTarget }
+  const activeItemStyle = { ...itemStyle, backgroundColor: theme['c-primary-background'] }
 
   return activeId == id
     ? <View style={activeItemStyle}>

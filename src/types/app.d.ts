@@ -17,8 +17,6 @@ import type { SettingScreenIds } from '@/screens/Home/Views/Setting'
 // }
 interface GlobalData {
   fontSize: number
-  /** husk 定制：界面风格（default / wear_m3） */
-  uiStyle: LX.AppSetting['common.uiStyle']
   gettingUrlId: string
 
   // event_app: AppType

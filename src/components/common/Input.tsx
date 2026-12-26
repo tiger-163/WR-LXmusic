@@ -114,7 +114,7 @@ export default forwardRef<InputType, InputProps>(({ onChangeText, onClearText, c
   return (
     <View style={{
       ...styles.content,
-      ...(wear.enabled ? { backgroundColor: theme['c-primary-input-background'], borderRadius: wear.pillRadius, paddingHorizontal: 8 } : null),
+      ...{ backgroundColor: theme['c-primary-input-background'], borderRadius: wear.pillRadius, paddingHorizontal: 8 },
     }}>
       <TextInput
         autoCapitalize="none"
@@ -124,7 +124,7 @@ export default forwardRef<InputType, InputProps>(({ onChangeText, onClearText, c
           ...styles.input,
           color: theme['c-font'],
           fontSize: setSpText(size),
-          ...(wear.enabled ? { height: wear.touchTarget } : null),
+          ...{ height: wear.touchTarget },
         }, style)}
         placeholderTextColor={theme['c-primary-dark-100-alpha-600']}
         selectionColor={theme['c-primary-light-100-alpha-300']}

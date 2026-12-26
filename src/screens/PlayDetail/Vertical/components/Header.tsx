@@ -48,7 +48,7 @@ export default memo(() => {
     <View style={{
       height: HEADER_HEIGHT + statusBarHeight,
       paddingTop: statusBarHeight,
-      ...(wear.enabled ? { paddingHorizontal: wear.gap } : null),
+      ...{ paddingHorizontal: wear.gap },
     }} nativeID={NAV_SHEAR_NATIVE_IDS.playDetail_header}>
       <StatusBar />
       <View style={styles.container}>

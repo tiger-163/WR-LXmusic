@@ -8,7 +8,7 @@ import { APP_PROVIDER_NAME } from '@/config/constant'
 // husk 定制：更新检查与下载均指向自有仓库，不再使用上游 lyswhut/lx-music-mobile
 const REPO_OWNER = 'tiger-163'
 const REPO_NAME = 'WR-LXmusic'
-const REPO_BRANCH = 'main'
+const REPO_BRANCH = 'wear-m3' // husk 定制：Wear M3 方屏独立分支，独立检查更新
 
 // husk 定制：GitHub 加速代理列表，按顺序尝试，全部失败后才走 GitHub 直链。
 // 单个代理挂掉（被墙、限速、返回错误页）不会阻断整个更新流程。

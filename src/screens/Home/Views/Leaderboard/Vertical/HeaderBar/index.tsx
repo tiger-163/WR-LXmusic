@@ -43,14 +43,14 @@ export default forwardRef<HeaderBarType, HeaderBarProps>(({ onShowBound, onSourc
     <View style={{
       ...styles.currentList,
       borderBottomColor: theme['c-border-background'],
-      ...(wear.enabled ? {
+      ...{
         height: wear.touchTarget + 10,
         borderBottomWidth: 0,
         borderRadius: wear.pillRadius,
         backgroundColor: theme['c-primary-background'],
         marginHorizontal: 4,
         alignItems: 'center',
-      } : null),
+      },
     }}>
       <SourceSelector ref={sourceSelectorRef} onSourceChange={onSourceChange} />
       <ActiveListName ref={activeListNameRef} onShowBound={onShowBound} />

@@ -23,14 +23,14 @@ export default memo(({ isHome = false }: { isHome?: boolean }) => {
   const playerComponent = useMemo(() => (
     <View style={{
       ...styles.container,
-      backgroundColor: wear.enabled ? theme['c-primary-background'] : theme['c-content-background'],
-      borderRadius: wear.enabled ? wear.cardRadius : undefined,
-      borderTopLeftRadius: wear.enabled ? wear.cardRadius : 6,
-      borderTopRightRadius: wear.enabled ? wear.cardRadius : 6,
-      marginHorizontal: wear.enabled ? wear.gap : 0,
-      marginBottom: wear.enabled ? wear.gap : 0,
-      paddingVertical: wear.enabled ? 6 : 5,
-      paddingLeft: wear.enabled ? 8 : 5,
+      backgroundColor: theme['c-primary-background'],
+      borderRadius: wear.cardRadius,
+      borderTopLeftRadius: wear.cardRadius,
+      borderTopRightRadius: wear.cardRadius,
+      marginHorizontal: wear.gap,
+      marginBottom: wear.gap,
+      paddingVertical: 6,
+      paddingLeft: 8,
     }}>
       <Pic isHome={isHome} />
       <View style={styles.center}>
@@ -44,7 +44,7 @@ export default memo(({ isHome = false }: { isHome?: boolean }) => {
         <ControlBtn />
       </View>
     </View>
-  ), [theme, isHome, wear.enabled, wear.cardRadius, wear.gap])
+  ), [theme, isHome, wear.cardRadius, wear.gap])
 
   // console.log('render pb')
 

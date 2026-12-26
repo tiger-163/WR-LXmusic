@@ -42,12 +42,12 @@ export default () => {
         list.map(t => (
           <TouchableOpacity style={{
             ...styles.button,
-            ...(wear.enabled ? { borderRadius: wear.pillRadius, marginHorizontal: 2, paddingLeft: 10, paddingRight: 10, backgroundColor: type == t.id ? theme['c-primary-background'] : 'transparent' } : null),
+            ...{ borderRadius: wear.pillRadius, marginHorizontal: 2, paddingLeft: 10, paddingRight: 10, backgroundColor: type == t.id ? theme['c-primary-background'] : 'transparent' },
           }} onPress={() => { handleTypeChange(t.id) }} key={t.id}>
             <Text style={{
               ...styles.buttonText,
               borderBottomColor: type == t.id ? theme['c-primary-background-active'] : 'transparent',
-              ...(wear.enabled ? { borderBottomWidth: 0 } : null),
+              ...{ borderBottomWidth: 0 },
             }} color={type == t.id ? theme['c-primary-font-active'] : theme['c-font']}>{t.label}</Text>
           </TouchableOpacity>
         ))

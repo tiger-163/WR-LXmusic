@@ -16,7 +16,7 @@ export default memo(({ disabled, onPress, children }: ButtonProps) => {
     <Button style={{
       ...styles.button,
       backgroundColor: theme['c-button-background'],
-      ...(wear.enabled ? { borderRadius: wear.pillRadius, paddingLeft: 16, paddingRight: 16, minHeight: wear.touchTarget, justifyContent: 'center' } : null),
+      ...{ borderRadius: wear.pillRadius, paddingLeft: 16, paddingRight: 16, minHeight: wear.touchTarget, justifyContent: 'center' },
     }} onPress={onPress} disabled={disabled}>
       <Text size={14} color={theme['c-button-font']}>{children}</Text>
     </Button>

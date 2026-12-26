@@ -73,8 +73,8 @@ export default ({ check, label, children, onChange, helpTitle, helpDesc, disable
   const contentStyle = {
     ...styles.content,
     marginBottom: scaleSizeH(marginBottom),
-    minHeight: wear.enabled ? wear.touchTarget : undefined,
-    paddingLeft: wear.enabled ? 4 : 0,
+    minHeight: wear.touchTarget,
+    paddingLeft: 4,
   }
   const labelStyle = { ...styles.label, marginRight: scaleSizeW(marginRight) }
 

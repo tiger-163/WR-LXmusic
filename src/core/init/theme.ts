@@ -6,17 +6,25 @@ import { setTheme } from '@/core/theme'
 import settingState from '@/store/setting/state'
 import themeState from '@/store/theme/state'
 import StatusBar from '@/components/common/StatusBar'
+import { WEAR_M3_THEMES } from '@/config/wearM3'
 // import { Dimensions, PixelRatio } from 'react-native'
 
-
+// husk 定制：Wear M3 方屏分支固定使用配套的 WM3 亮/暗主题（无界面风格切换开关）。
+// 主题随系统/应用外观在 WM3 亮色与 WM3 暗色之间切换，不再提供其它主题。
 export default async(setting: LX.AppSetting) => {
   if (getIsSupportedAutoTheme()) {
     setShouldUseDarkColors(getAppearance() == 'dark')
 
     onAppearanceChange(color => {
-      setShouldUseDarkColors((color ?? 'light') == 'dark')
-      if (settingState.setting['common.isAutoTheme']) void getTheme().then(applyTheme)
+      const isDark = (color ?? 'light') == 'dark'
+      setShouldUseDarkColors(isDark)
+      if (themeState.theme.isDark != isDark) setTheme(isDark ? WEAR_M3_THEMES.dark : WEAR_M3_THEMES.light)
     })
+  }
+
+  const currentThemeId = setting['theme.id']
+  if (currentThemeId != WEAR_M3_THEMES.light && currentThemeId != WEAR_M3_THEMES.dark) {
+    setTheme(themeState.shouldUseDarkColors ? WEAR_M3_THEMES.dark : WEAR_M3_THEMES.light)
   }
 
   applyTheme(await getTheme())
@@ -25,18 +33,12 @@ export default async(setting: LX.AppSetting) => {
     StatusBar.setBarStyle(theme.isDark ? 'light-content' : 'dark-content')
   })
 
-  // husk 定制：Wear M3 界面风格与主题联动。
-  // 开启/关闭 Wear M3 时自动切换到配套的 M3 亮/暗主题；切回原样式时退出 M3 主题。
-  global.state_event.on('configUpdated', (keys, setting) => {
-    if (!keys.includes('common.uiStyle')) return
-    const isWear = setting['common.uiStyle'] == 'wear_m3' || settingState.setting['common.uiStyle'] == 'wear_m3'
+  // 任何主题设置变化都把主题收敛回 WM3 亮/暗主题
+  global.state_event.on('configUpdated', (keys) => {
+    if (!keys.includes('theme.id')) return
     const themeId = settingState.setting['theme.id']
-    const isM3Theme = themeId == 'wear_m3' || themeId == 'wear_m3_dark'
-    if (isWear && !isM3Theme) {
-      setTheme(themeState.shouldUseDarkColors ? 'wear_m3_dark' : 'wear_m3')
-    } else if (!isWear && isM3Theme) {
-      setTheme(themeState.shouldUseDarkColors ? 'black' : 'green')
-    }
+    if (themeId == WEAR_M3_THEMES.light || themeId == WEAR_M3_THEMES.dark) return
+    setTheme(themeState.shouldUseDarkColors ? WEAR_M3_THEMES.dark : WEAR_M3_THEMES.light)
   })
   // onDimensionChange(({ window }) => {
   //   let screenW = window.width

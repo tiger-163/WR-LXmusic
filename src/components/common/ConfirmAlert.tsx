@@ -118,7 +118,7 @@ export default forwardRef<ConfirmAlertType, ConfirmAlertProps>(({
           ...styles.btn,
           ...(reverseBtn ? styles.btnReversedDirection : styles.btnDirection),
           backgroundColor: theme['c-button-background'],
-          ...(wear.enabled ? { borderRadius: wear.pillRadius, minHeight: wear.touchTarget, justifyContent: 'center' } : null),
+          ...{ borderRadius: wear.pillRadius, minHeight: wear.touchTarget, justifyContent: 'center' },
         }} onPress={handleCancel}>
           <Text color={theme['c-button-font']}>{cancelText || t('cancel')}</Text>
         </Button>
@@ -126,10 +126,10 @@ export default forwardRef<ConfirmAlertType, ConfirmAlertProps>(({
           ? <Button style={{
               ...styles.btn,
               ...(reverseBtn ? styles.btnReversedDirection : styles.btnDirection),
-              backgroundColor: wear.enabled ? theme['c-primary'] : theme['c-button-background'],
-              ...(wear.enabled ? { borderRadius: wear.pillRadius, minHeight: wear.touchTarget, justifyContent: 'center' } : null),
+              backgroundColor: theme['c-primary'],
+              ...{ borderRadius: wear.pillRadius, minHeight: wear.touchTarget, justifyContent: 'center' },
             }} onPress={onConfirm} disabled={disabledConfirm}>
-              <Text color={wear.enabled ? theme['c-primary-light-100'] : theme['c-button-font']}>{confirmText || t('confirm')}</Text>
+              <Text color={theme['c-primary-light-100']}>{confirmText || t('confirm')}</Text>
             </Button>
           : null}
       </View>

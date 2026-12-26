@@ -49,8 +49,8 @@ const ListItem = memo(({ item, index, activeId, onPress, onShowMenu }: {
   return (
     <View style={{
       ...styles.listItem,
-      height: wear.enabled ? Math.max(ITEM_HEIGHT, wear.touchTarget) : ITEM_HEIGHT,
-      ...(wear.enabled ? { borderRadius: wear.itemRadius, marginVertical: 2, paddingLeft: 8, backgroundColor: active ? theme['c-primary-background'] : 'transparent' } : null),
+      height: Math.max(ITEM_HEIGHT, wear.touchTarget),
+      ...{ borderRadius: wear.itemRadius, marginVertical: 2, paddingLeft: 8, backgroundColor: active ? theme['c-primary-background'] : 'transparent' },
     }}>
       {
         active
@@ -118,11 +118,7 @@ export default ({ onShowMenu }: {
   )
   const getkey: FlatListType['keyExtractor'] = item => item.id
   const wear = useWearM3Tokens()
-  const getItemLayout: FlatListType['getItemLayout'] | undefined = wear.enabled
-    ? undefined
-    : (data, index) => {
-        return { length: ITEM_HEIGHT, offset: ITEM_HEIGHT * index, index }
-      }
+  const getItemLayout: FlatListType['getItemLayout'] | undefined = undefined
 
   return (
     <FlatList

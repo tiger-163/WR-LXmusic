@@ -73,7 +73,7 @@ export default memo(({ value, label, onChanged, ...props }: InputItemProps) => {
         style={{
           ...styles.input,
           backgroundColor: theme['c-primary-input-background'],
-          ...(wear.enabled ? { borderRadius: wear.pillRadius, paddingHorizontal: 12, minHeight: wear.touchTarget } : null),
+          ...{ borderRadius: wear.pillRadius, paddingHorizontal: 12, minHeight: wear.touchTarget },
         }}
         {...props}
         onBlur={saveValue}

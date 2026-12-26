@@ -1,4 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react'
+// husk 定制：Wear M3 方屏 —— 页面切换逻辑重构。
+// 原版：左右滑动 PagerView 翻页（依赖手势滑动，小方屏上容易误触、且滑动区域被列表抢占）。
+// 本分支：改用底部导航栏（BottomNav）点按切换页面，页面切换无滑动手势，
+// 进入过的页面保持挂载（与原 PagerView offscreenPageLimit 行为一致，避免切回时重拉数据）。
+import { useEffect, useMemo, useState } from 'react'
 import { View } from 'react-native'
 import Search from '../Views/Search'
 import SongList from '../Views/SongList'
@@ -6,337 +10,61 @@ import Mylist from '../Views/Mylist'
 import Leaderboard from '../Views/Leaderboard'
 import Setting from '../Views/Setting'
 import Download from '../Views/Download'
-import commonState, { type InitState as CommonState } from '@/store/common/state'
+import { type InitState as CommonState } from '@/store/common/state'
 import { createStyle } from '@/utils/tools'
-import PagerView, { type PageScrollStateChangedNativeEvent, type PagerViewOnPageSelectedEvent } from 'react-native-pager-view'
-import { setNavActiveId } from '@/core/common'
-import settingState from '@/store/setting/state'
 import { useSettingValue } from '@/store/setting/hook'
-
-const hideKeys = [
-  'list.isShowAlbumName',
-  'list.isShowInterval',
-  'theme.fontShadow',
-] as Readonly<Array<keyof LX.AppSetting>>
-
-const SearchPage = () => {
-  const [visible, setVisible] = useState(commonState.navActiveId == 'nav_search')
-  const component = useMemo(() => <Search />, [])
-  useEffect(() => {
-    let currentId: CommonState['navActiveId'] = commonState.navActiveId
-    const handleNavIdUpdate = (id: CommonState['navActiveId']) => {
-      currentId = id
-      if (id == 'nav_search') {
-        requestAnimationFrame(() => {
-          setVisible(true)
-        })
-      }
-    }
-    const handleHide = () => {
-      if (currentId != 'nav_setting') return
-      setVisible(false)
-    }
-    const handleConfigUpdated = (keys: Array<keyof LX.AppSetting>) => {
-      if (keys.some(k => hideKeys.includes(k))) handleHide()
-    }
-    global.state_event.on('navActiveIdUpdated', handleNavIdUpdate)
-    global.state_event.on('themeUpdated', handleHide)
-    global.state_event.on('languageChanged', handleHide)
-    global.state_event.on('configUpdated', handleConfigUpdated)
-
-    return () => {
-      global.state_event.off('navActiveIdUpdated', handleNavIdUpdate)
-      global.state_event.off('themeUpdated', handleHide)
-      global.state_event.off('languageChanged', handleHide)
-      global.state_event.off('configUpdated', handleConfigUpdated)
-    }
-  }, [])
-
-  return visible ? component : null
-}
-const SongListPage = () => {
-  const [visible, setVisible] = useState(commonState.navActiveId == 'nav_songlist')
-  const component = useMemo(() => <SongList />, [])
-  useEffect(() => {
-    let currentId: CommonState['navActiveId'] = commonState.navActiveId
-    const handleNavIdUpdate = (id: CommonState['navActiveId']) => {
-      currentId = id
-      if (id == 'nav_songlist') {
-        requestAnimationFrame(() => {
-          setVisible(true)
-        })
-      }
-    }
-    const handleHide = () => {
-      if (currentId != 'nav_setting') return
-      setVisible(false)
-    }
-    const handleConfigUpdated = (keys: Array<keyof LX.AppSetting>) => {
-      if (keys.some(k => hideKeys.includes(k))) handleHide()
-    }
-    global.state_event.on('navActiveIdUpdated', handleNavIdUpdate)
-    global.state_event.on('themeUpdated', handleHide)
-    global.state_event.on('languageChanged', handleHide)
-    global.state_event.on('configUpdated', handleConfigUpdated)
-
-    return () => {
-      global.state_event.off('navActiveIdUpdated', handleNavIdUpdate)
-      global.state_event.off('themeUpdated', handleHide)
-      global.state_event.off('languageChanged', handleHide)
-      global.state_event.on('configUpdated', handleConfigUpdated)
-    }
-  }, [])
-
-  return visible ? component : null
-  // return activeId == 1 || activeId == 0  ? SongList : null
-}
-const LeaderboardPage = () => {
-  const [visible, setVisible] = useState(commonState.navActiveId == 'nav_top')
-  const component = useMemo(() => <Leaderboard />, [])
-  useEffect(() => {
-    let currentId: CommonState['navActiveId'] = commonState.navActiveId
-    const handleNavIdUpdate = (id: CommonState['navActiveId']) => {
-      currentId = id
-      if (id == 'nav_top') {
-        requestAnimationFrame(() => {
-          setVisible(true)
-        })
-      }
-    }
-    const handleHide = () => {
-      if (currentId != 'nav_setting') return
-      setVisible(false)
-    }
-    const handleConfigUpdated = (keys: Array<keyof LX.AppSetting>) => {
-      if (keys.some(k => hideKeys.includes(k))) handleHide()
-    }
-    global.state_event.on('navActiveIdUpdated', handleNavIdUpdate)
-    global.state_event.on('themeUpdated', handleHide)
-    global.state_event.on('languageChanged', handleHide)
-    global.state_event.on('configUpdated', handleConfigUpdated)
-
-    return () => {
-      global.state_event.off('navActiveIdUpdated', handleNavIdUpdate)
-      global.state_event.off('themeUpdated', handleHide)
-      global.state_event.off('languageChanged', handleHide)
-      global.state_event.on('configUpdated', handleConfigUpdated)
-    }
-  }, [])
-
-  return visible ? component : null
-}
-const MylistPage = () => {
-  const [visible, setVisible] = useState(commonState.navActiveId == 'nav_love')
-  const component = useMemo(() => <Mylist />, [])
-  useEffect(() => {
-    let currentId: CommonState['navActiveId'] = commonState.navActiveId
-    const handleNavIdUpdate = (id: CommonState['navActiveId']) => {
-      currentId = id
-      if (id == 'nav_love') {
-        requestAnimationFrame(() => {
-          setVisible(true)
-        })
-      }
-    }
-    const handleHide = () => {
-      if (currentId != 'nav_setting') return
-      setVisible(false)
-    }
-    const handleConfigUpdated = (keys: Array<keyof LX.AppSetting>) => {
-      if (keys.some(k => hideKeys.includes(k))) handleHide()
-    }
-    global.state_event.on('navActiveIdUpdated', handleNavIdUpdate)
-    global.state_event.on('themeUpdated', handleHide)
-    global.state_event.on('languageChanged', handleHide)
-    global.state_event.on('configUpdated', handleConfigUpdated)
-
-    return () => {
-      global.state_event.off('navActiveIdUpdated', handleNavIdUpdate)
-      global.state_event.off('themeUpdated', handleHide)
-      global.state_event.off('languageChanged', handleHide)
-      global.state_event.on('configUpdated', handleConfigUpdated)
-    }
-  }, [])
-
-  return visible ? component : null
-}
-const DownloadPage = () => {
-  // husk 定制：下载页始终挂载，确保 downloadListUpdated / navActiveIdUpdated 监听常驻，
-  // 避免在播放详情页写入的任务因页面懒加载而漏掉事件、返回后显示为空。
-  return <Download />
-}
-const SettingPage = () => {
-  const [visible, setVisible] = useState(commonState.navActiveId == 'nav_setting')
-  const component = useMemo(() => <Setting />, [])
-  useEffect(() => {
-    const handleNavIdUpdate = (id: CommonState['navActiveId']) => {
-      if (id == 'nav_setting') {
-        requestAnimationFrame(() => {
-          setVisible(true)
-        })
-      }
-    }
-    global.state_event.on('navActiveIdUpdated', handleNavIdUpdate)
-
-    return () => {
-      global.state_event.off('navActiveIdUpdated', handleNavIdUpdate)
-    }
-  }, [])
-  return visible ? component : null
-}
-
-// husk 定制：页面列表随"下载开关"动态变化，关闭下载时彻底移除下载页，
-// 避免通过左右滑动仍能进入已隐藏的下载页
-const BASE_PAGES: Array<CommonState['navActiveId']> = ['nav_search', 'nav_songlist', 'nav_top', 'nav_love']
+import { useNavActiveId } from '@/store/common/hook'
 
 const renderPage = (id: CommonState['navActiveId']) => {
   switch (id) {
-    case 'nav_songlist': return <SongListPage />
-    case 'nav_top': return <LeaderboardPage />
-    case 'nav_love': return <MylistPage />
-    case 'nav_download': return <DownloadPage />
-    case 'nav_setting': return <SettingPage />
+    case 'nav_songlist': return <SongList />
+    case 'nav_top': return <Leaderboard />
+    case 'nav_love': return <Mylist />
+    case 'nav_download': return <Download />
+    case 'nav_setting': return <Setting />
     case 'nav_search':
-    default: return <SearchPage />
+    default: return <Search />
   }
 }
 
 const Main = () => {
-  const pagerViewRef = useRef<ComponentRef<typeof PagerView>>(null)
+  const navActiveId = useNavActiveId()
   const enableDownload = useSettingValue('common.enableMusicExport')
+  const [mountedIds, setMountedIds] = useState<Array<CommonState['navActiveId']>>([])
 
-  const pages = useMemo(() => {
-    const list = [...BASE_PAGES]
-    if (enableDownload) list.push('nav_download')
-    list.push('nav_setting')
-    return list
-  }, [enableDownload])
-
-  const viewMapDynamic = useMemo(() => {
-    const map = {} as Record<CommonState['navActiveId'], number>
-    pages.forEach((id, index) => { map[id] = index })
-    return map
-  }, [pages])
-
-  let activeIndexRef = useRef(viewMapDynamic[commonState.navActiveId] ?? 0)
-  // const isScrollingRef = useRef(false)
-  // const scrollPositionRef = useRef(-1)
-
-  // const handlePageScroll = useCallback(({ nativeEvent }) => {
-  //   console.log(nativeEvent.offset, activeIndexRef.current)
-  //   // if (activeIndexRef.current == -1) return
-  //   // if (nativeEvent.offset == 0) {
-  //   //   isScrollingRef.current = false
-
-  //   //   const index = nativeEvent.position
-  //   //   if (activeIndexRef.current == index) return
-  //   //   activeIndexRef.current = index
-  //   //   setNavActiveIndex(index)
-  //   // } else if (!isScrollingRef.current) {
-  //   //   isScrollingRef.current = true
-  //   // }
-  // }, [setNavActiveIndex])
-
-  const onPageSelected = useCallback(({ nativeEvent }: PagerViewOnPageSelectedEvent) => {
-    // console.log(nativeEvent)
-    activeIndexRef.current = nativeEvent.position
-    const id = pages[nativeEvent.position]
-    if (id && id != commonState.navActiveId) {
-      setNavActiveId(id)
-    }
-  }, [pages])
-
-  const onPageScrollStateChanged = useCallback(({ nativeEvent }: PageScrollStateChangedNativeEvent) => {
-    // console.log(nativeEvent)
-    const idle = nativeEvent.pageScrollState == 'idle'
-    if (global.lx.homePagerIdle != idle) global.lx.homePagerIdle = idle
-    // if (nativeEvent.pageScrollState != 'idle') return
-    // if (scrollPositionRef.current != commonState.navActiveIndex) {
-    //   setNavActiveIndex(scrollPositionRef.current)
-    // }
-    // if (activeIndexRef.current == -1) return
-    // if (nativeEvent.offset == 0) {
-    //   isScrollingRef.current = false
-
-    //   const index = nativeEvent.position
-    //   if (activeIndexRef.current == index) return
-    //   activeIndexRef.current = index
-    //   setNavActiveIndex(index)
-    // } else if (!isScrollingRef.current) {
-    //   isScrollingRef.current = true
-    // }
-  }, [])
+  // 下载开关关闭时，若当前停留在下载页则回退到搜索页
+  const activeId: CommonState['navActiveId'] = navActiveId == 'nav_download' && !enableDownload ? 'nav_search' : navActiveId
 
   useEffect(() => {
-    const handleUpdate = (id: CommonState['navActiveId']) => {
-      // 页面列表变化后 index 会变，拿不到时回到首页
-      const index = viewMapDynamic[id] ?? 0
-      if (activeIndexRef.current == index) return
-      activeIndexRef.current = index
-      pagerViewRef.current?.setPageWithoutAnimation(index)
-    }
-    const handleConfigUpdate = (keys: Array<keyof LX.AppSetting>, setting: Partial<LX.AppSetting>) => {
-      if (!keys.includes('common.homePageScroll')) return
-      pagerViewRef.current?.setScrollEnabled(setting['common.homePageScroll']!)
-    }
-    // window.requestAnimationFrame(() => pagerViewRef.current && pagerViewRef.current.setPage(activeIndexRef.current))
-    global.state_event.on('navActiveIdUpdated', handleUpdate)
-    global.state_event.on('configUpdated', handleConfigUpdate)
-    return () => {
-      global.state_event.off('navActiveIdUpdated', handleUpdate)
-      global.state_event.off('configUpdated', handleConfigUpdate)
-    }
-  }, [viewMapDynamic])
+    setMountedIds(prev => prev.includes(activeId) ? prev : [...prev, activeId])
+  }, [activeId])
 
-  // husk 定制：下载开关关闭时，若当前停留在下载页则先跳走，再把页面数量同步给原生 PagerView
-  useEffect(() => {
-    if (!enableDownload && commonState.navActiveId == 'nav_download') setNavActiveId('nav_search')
-  }, [enableDownload])
+  const ids = useMemo(() => Array.from(new Set([activeId, ...mountedIds])), [activeId, mountedIds])
 
-  useEffect(() => {
-    const index = viewMapDynamic[commonState.navActiveId] ?? 0
-    activeIndexRef.current = index
-    // 页面增删后原生 PagerView 的页码会错位，重新对齐到当前页
-    const timer = requestAnimationFrame(() => {
-      pagerViewRef.current?.setPageWithoutAnimation(index)
-    })
-    return () => { cancelAnimationFrame(timer) }
-  }, [pages, viewMapDynamic])
-
-  const component = useMemo(() => (
-    <PagerView ref={pagerViewRef}
-      initialPage={activeIndexRef.current}
-      // onPageScroll={handlePageScroll}
-      offscreenPageLimit={1}
-      onPageSelected={onPageSelected}
-      onPageScrollStateChanged={onPageScrollStateChanged}
-      scrollEnabled={settingState.setting['common.homePageScroll']}
-      style={styles.pagerView}
-    >
+  return (
+    <View style={styles.container}>
       {
-        pages.map(id => (
-          <View collapsable={false} key={id} style={styles.pageStyle}>
+        ids.map(id => (
+          <View
+            key={id}
+            collapsable={false}
+            style={{ ...styles.page, display: id == activeId ? 'flex' : 'none' }}
+          >
             {renderPage(id)}
           </View>
         ))
       }
-    </PagerView>
-  ), [onPageScrollStateChanged, onPageSelected, pages])
-
-  return component
+    </View>
+  )
 }
 
 const styles = createStyle({
-  pagerView: {
+  container: {
     flex: 1,
-    overflow: 'hidden',
   },
-  pageStyle: {
-    // alignItems: 'center',
-    // padding: 20,
+  page: {
+    flex: 1,
   },
 })
 
-
 export default Main
-

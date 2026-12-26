@@ -17,9 +17,7 @@ export interface TagGroupProps {
 export default ({ name, list, onTagChange, activeId }: TagGroupProps) => {
   const theme = useTheme()
   const wear = useWearM3Tokens()
-  const tagButton = wear.enabled
-    ? { ...styles.tagButton, borderRadius: wear.pillRadius, marginRight: 8, marginBottom: 8, minHeight: wear.touchTarget, justifyContent: 'center' as const, paddingLeft: 4, paddingRight: 4 }
-    : styles.tagButton
+  const tagButton = { ...styles.tagButton, borderRadius: wear.pillRadius, marginRight: 8, marginBottom: 8, minHeight: wear.touchTarget, justifyContent: 'center' as const, paddingLeft: 4, paddingRight: 4 }
   return (
     <View>
       {
@@ -31,8 +29,8 @@ export default ({ name, list, onTagChange, activeId }: TagGroupProps) => {
         {list.map(item => (
           activeId == item.id
             ? (
-                <View style={{ ...tagButton, backgroundColor: wear.enabled ? theme['c-primary'] : theme['c-button-background'] }} key={item.id}>
-                  <Text style={styles.tagButtonText} color={wear.enabled ? theme['c-primary-light-100'] : theme['c-primary-font-active']}>{item.name}</Text>
+                <View style={{ ...tagButton, backgroundColor: theme['c-primary'] }} key={item.id}>
+                  <Text style={styles.tagButtonText} color={theme['c-primary-light-100']}>{item.name}</Text>
                 </View>
               )
             : (

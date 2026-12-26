@@ -84,9 +84,9 @@ const Menu = ({
   const menuItemStyle = useMemo(() => {
     return {
       width: width ?? menuSize.width ?? menuItemWidth,
-      height: Math.max(height ?? menuSize.height ?? menuItemHeight, wear.enabled ? wear.touchTarget : 0),
+      height: Math.max(height ?? menuSize.height ?? menuItemHeight, wear.touchTarget),
     }
-  }, [menuSize, width, height, wear.enabled, wear.touchTarget])
+  }, [menuSize, width, height, wear.touchTarget])
 
   const menuStyle = useMemo(() => {
     let menuHeight = menus.length * menuItemStyle.height
@@ -115,12 +115,9 @@ const Menu = ({
     } else {
       frameStyle.right = windowSize.width - buttonPosition.x - buttonPosition.w
     }
-    if (wear.enabled) {
-      // Wear M3：菜单项高度放大到触控目标，并保持圆角卡片
-      frameStyle.height = menus.length * Math.max(menuItemStyle.height, wear.touchTarget)
-    }
+    frameStyle.height = menus.length * Math.max(menuItemStyle.height, wear.touchTarget)
     return frameStyle
-  }, [menus.length, menuItemStyle, buttonPosition, windowSize, wear.enabled, wear.touchTarget])
+  }, [menus.length, menuItemStyle, buttonPosition, windowSize, wear.touchTarget])
 
   const menuPress = (menu: Menus[number]) => {
     // if (menu.disabled) return
@@ -137,7 +134,7 @@ const Menu = ({
       ...styles.menu,
       ...menuStyle,
       backgroundColor: theme['c-content-background'],
-      borderRadius: wear.enabled ? wear.cardRadius : 2,
+      borderRadius: wear.cardRadius,
     }} onStartShouldSetResponder={() => true}>
       <Animated.ScrollView keyboardShouldPersistTaps={'always'}>
         {

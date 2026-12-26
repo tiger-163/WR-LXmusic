@@ -17,7 +17,7 @@ export default memo(({ value, minimumValue, maximumValue, onSlidingStart, onSlid
   return (
     <Slider
       value={value}
-      style={{ ...styles.slider, ...(wear.enabled ? { height: Math.max(40, wear.touchTarget) } : null) }}
+      style={{ ...styles.slider, ...{ height: Math.max(40, wear.touchTarget) } }}
       minimumValue={minimumValue}
       maximumValue={maximumValue}
       minimumTrackTintColor={theme['c-button-background-active']}

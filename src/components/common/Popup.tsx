@@ -189,13 +189,11 @@ export default forwardRef<PopupType, PopupProps>(({
     }
   }, [position, statusBarHeight])
 
-  const wearModalStyle = wear.enabled
-    ? {
+  const wearModalStyle = {
         ...modalViewStyle,
         ...(position == 'center' ? { borderRadius: wear.cardRadius } : null),
         ...(position == 'bottom' ? { borderTopLeftRadius: wear.cardRadius, borderTopRightRadius: wear.cardRadius } : null),
       }
-    : modalViewStyle
 
   return (
     <Modal onHide={onHide} keyHide={keyHide} bgHide={bgHide} bgColor="rgba(50,50,50,.2)" ref={modalRef}>

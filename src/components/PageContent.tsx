@@ -51,7 +51,7 @@ export default ({ children }: Props) => {
       >
       </ImageBackground>
       <View style={{ flex: 1, flexDirection: 'column', backgroundColor: theme['c-main-background'] }}>
-        <View style={{ flex: 1, paddingHorizontal: wear.enabled ? wear.padH : 0, paddingBottom: wear.enabled ? wear.padV : 0 }}>
+        <View style={{ flex: 1, paddingHorizontal: wear.padH, paddingBottom: wear.padV }}>
           {children}
         </View>
       </View>
@@ -69,7 +69,7 @@ export default ({ children }: Props) => {
           <View style={{ flex: 1, flexDirection: 'column', backgroundColor: theme['c-content-background'], opacity: 0.76 }}></View>
         </ImageBackground>
         <View style={{ flex: 1, flexDirection: 'column' }}>
-          <View style={{ flex: 1, paddingHorizontal: wear.enabled ? wear.padH : 0, paddingBottom: wear.enabled ? wear.padV : 0 }}>
+          <View style={{ flex: 1, paddingHorizontal: wear.padH, paddingBottom: wear.padV }}>
             {children}
           </View>
         </View>

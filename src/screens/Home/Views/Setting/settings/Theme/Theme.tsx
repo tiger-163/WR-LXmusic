@@ -12,6 +12,7 @@ import { createStyle } from '@/utils/tools'
 import { scaleSizeH } from '@/utils/pixelRatio'
 import { Icon } from '@/components/common/Icon'
 import ImageBackground from '@/components/common/ImageBackground'
+import { WEAR_M3_THEMES } from '@/config/wearM3'
 
 const useActive = (id: string) => {
   const activeThemeId = useSettingValue('theme.id')
@@ -48,25 +49,6 @@ const ThemeItem = ({ id, name, color, image, setTheme, showAll }: {
   )
 }
 
-const MoreBtn = ({ showAll, setShowAll }: {
-  showAll: boolean
-  setShowAll: (showAll: boolean) => void
-}) => {
-  const theme = useTheme()
-  const t = useI18n()
-
-  return (
-    showAll ? null
-      : (
-          <TouchableOpacity style={styles.moreBtn} activeOpacity={0.5} onPress={() => { setShowAll(!showAll) }}>
-            <Text size={14} color={theme['c-primary-font']} numberOfLines={1}>{t('setting_basic_theme_more_btn_show')}</Text>
-            <Icon name="chevron-right" size={12} color={theme['c-primary-font']} />
-          </TouchableOpacity>
-        )
-
-  )
-}
-
 interface ThemeInfo {
   themes: Readonly<LocalTheme[]>
   userThemes: LX.Theme[]
@@ -74,7 +56,6 @@ interface ThemeInfo {
 }
 const initInfo: ThemeInfo = { themes: [], userThemes: [], dataPath: '' }
 export default memo(() => {
-  const [showAll, setShowAll] = useState(false)
   const t = useI18n()
   const [themeInfo, setThemeInfo] = useState(initInfo)
   const setThemeId = useCallback((id: string) => {
@@ -91,30 +72,18 @@ export default memo(() => {
     <SubTitle title={t('setting_basic_theme')}>
       <View style={styles.list}>
         {
-          themeInfo.themes.map(({ id, config }) => {
+          themeInfo.themes.filter(({ id }) => id == WEAR_M3_THEMES.light || id == WEAR_M3_THEMES.dark).map(({ id, config }) => {
             return <ThemeItem
               key={id}
               color={config.themeColors['c-theme']}
               image={config.extInfo['bg-image'] ? BG_IMAGES[config.extInfo['bg-image'] as keyof typeof BG_IMAGES] : undefined}
-              showAll={showAll}
+              showAll={true}
               id={id}
               name={t(`theme_${id}` as any)}
               setTheme={setThemeId} />
           })
         }
-        {
-          themeInfo.userThemes.map(({ id, name, config }) => {
-            return <ThemeItem
-              key={id}
-              color={config.themeColors['c-theme']}
-              // image={undefined}
-              showAll={showAll}
-              id={id}
-              name={name}
-              setTheme={setThemeId} />
-          })
-        }
-        <MoreBtn showAll={showAll} setShowAll={setShowAll} />
+        {/* Wear M3 分支固定只有亮/暗两个主题，无需展开更多 */}
       </View>
     </SubTitle>
   )

@@ -18,15 +18,15 @@ export default ({ title, children }: Props) => {
   return (
     <View style={{
       ...styles.container,
-      ...(wear.enabled ? {
+      ...{
         backgroundColor: theme['c-primary-background'],
         borderRadius: wear.cardRadius,
         paddingHorizontal: 12,
         paddingVertical: 12,
         marginBottom: wear.gap,
-      } : null),
+      },
     }}>
-      <Text style={{ ...styles.title, borderLeftColor: theme['c-primary'], ...(wear.enabled ? { borderLeftWidth: 0, paddingLeft: 0 } : null) }} size={16} >{title}</Text>
+      <Text style={{ ...styles.title, borderLeftColor: theme['c-primary'], ...{ borderLeftWidth: 0, paddingLeft: 0 } }} size={16} >{title}</Text>
       <View>
         {children}
       </View>

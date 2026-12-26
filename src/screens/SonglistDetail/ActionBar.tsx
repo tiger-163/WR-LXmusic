@@ -35,22 +35,22 @@ export default memo(() => {
   }
 
   return (
-    <View style={{ ...styles.container, ...(wear.enabled ? { gap: wear.gap, paddingHorizontal: wear.gap, paddingVertical: wear.gap } : null) }}>
+    <View style={{ ...styles.container, ...{ gap: wear.gap, paddingHorizontal: wear.gap, paddingVertical: wear.gap } }}>
       <Button onPress={handleCollection} style={{
         ...styles.controlBtn,
-        ...(wear.enabled ? { borderRadius: wear.pillRadius, backgroundColor: theme['c-primary-background'], minHeight: wear.touchTarget, flexDirection: 'row', alignItems: 'center', paddingTop: 6, paddingBottom: 6 } : null),
+        ...{ borderRadius: wear.pillRadius, backgroundColor: theme['c-primary-background'], minHeight: wear.touchTarget, flexDirection: 'row', alignItems: 'center', paddingTop: 6, paddingBottom: 6 },
       }}>
         <Text style={{ ...styles.controlBtnText, color: theme['c-button-font'] }}>{t('collect_songlist')}</Text>
       </Button>
       <Button onPress={handlePlayAll} style={{
         ...styles.controlBtn,
-        ...(wear.enabled ? { borderRadius: wear.pillRadius, backgroundColor: theme['c-primary'], minHeight: wear.touchTarget, flexDirection: 'row', alignItems: 'center', paddingTop: 6, paddingBottom: 6 } : null),
+        ...{ borderRadius: wear.pillRadius, backgroundColor: theme['c-primary'], minHeight: wear.touchTarget, flexDirection: 'row', alignItems: 'center', paddingTop: 6, paddingBottom: 6 },
       }}>
-        <Text style={{ ...styles.controlBtnText, color: wear.enabled ? theme['c-primary-light-100'] : theme['c-button-font'] }}>{t('play_all')}</Text>
+        <Text style={{ ...styles.controlBtnText, color: theme['c-primary-light-100'] }}>{t('play_all')}</Text>
       </Button>
       <Button onPress={back} style={{
         ...styles.controlBtn,
-        ...(wear.enabled ? { borderRadius: wear.pillRadius, backgroundColor: theme['c-primary-background'], minHeight: wear.touchTarget, flexDirection: 'row', alignItems: 'center', paddingTop: 6, paddingBottom: 6 } : null),
+        ...{ borderRadius: wear.pillRadius, backgroundColor: theme['c-primary-background'], minHeight: wear.touchTarget, flexDirection: 'row', alignItems: 'center', paddingTop: 6, paddingBottom: 6 },
       }}>
         <Text style={{ ...styles.controlBtnText, color: theme['c-button-font'] }}>{t('back')}</Text>
       </Button>

@@ -21,9 +21,9 @@ const PrevBtn = ({ size }: { size: number }) => {
       ...styles.cotrolBtn,
       width: size,
       height: size,
-      ...(wear.enabled ? { borderRadius: size / 2, backgroundColor: theme['c-primary-background-hover'] } : null),
+      ...{ borderRadius: size / 2, backgroundColor: theme['c-primary-background-hover'] },
     }} activeOpacity={0.5} onPress={handlePlayPrev}>
-      <Icon name='prevMusic' color={wear.enabled ? theme['c-primary-font'] : theme['c-button-font']} rawSize={size * 0.7} />
+      <Icon name='prevMusic' color={theme['c-primary-font']} rawSize={size * 0.7} />
     </TouchableOpacity>
   )
 }
@@ -38,9 +38,9 @@ const NextBtn = ({ size }: { size: number }) => {
       ...styles.cotrolBtn,
       width: size,
       height: size,
-      ...(wear.enabled ? { borderRadius: size / 2, backgroundColor: theme['c-primary-background-hover'] } : null),
+      ...{ borderRadius: size / 2, backgroundColor: theme['c-primary-background-hover'] },
     }} activeOpacity={0.5} onPress={handlePlayNext}>
-      <Icon name='nextMusic' color={wear.enabled ? theme['c-primary-font'] : theme['c-button-font']} rawSize={size * 0.7} />
+      <Icon name='nextMusic' color={theme['c-primary-font']} rawSize={size * 0.7} />
     </TouchableOpacity>
   )
 }
@@ -54,9 +54,9 @@ const TogglePlayBtn = ({ size }: { size: number }) => {
       ...styles.cotrolBtn,
       width: size,
       height: size,
-      ...(wear.enabled ? { borderRadius: size / 2, backgroundColor: theme['c-primary'] } : null),
+      ...{ borderRadius: size / 2, backgroundColor: theme['c-primary'] },
     }} activeOpacity={0.5} onPress={togglePlay}>
-      <Icon name={isPlay ? 'pause' : 'play'} color={wear.enabled ? theme['c-primary-light-100'] : theme['c-button-font']} rawSize={size * 0.7} />
+      <Icon name={isPlay ? 'pause' : 'play'} color={theme['c-primary-light-100']} rawSize={size * 0.7} />
     </TouchableOpacity>
   )
 }
