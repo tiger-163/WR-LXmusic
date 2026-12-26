@@ -14,6 +14,7 @@ import { scaleSizeH } from '@/utils/pixelRatio'
 import { HEADER_HEIGHT } from '@/config/constant'
 import { type InitState as CommonState } from '@/store/common/state'
 import SearchTypeSelector from '@/screens/Home/Views/Search/SearchTypeSelector'
+import { useWearM3Tokens } from '@/utils/wearM3'
 
 const headerComponents: Partial<Record<CommonState['navActiveId'], React.ReactNode>> = {
   nav_search: <SearchTypeSelector />,
@@ -31,6 +32,7 @@ const LeftHeader = () => {
   const id = useNavActiveId()
   const t = useI18n()
   const statusBarHeight = useStatusbarHeight()
+  const wear = useWearM3Tokens()
 
   const openMenu = () => {
     global.app_event.changeMenuVisible(true)
@@ -43,11 +45,15 @@ const LeftHeader = () => {
       paddingTop: statusBarHeight,
     }}>
       <View style={styles.left}>
-        <TouchableOpacity style={styles.btn} onPress={openMenu}>
-          <Icon color={theme['c-font']} name="menu" size={18} />
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.titleBtn} onPress={openMenu}>
-          <Text style={styles.leftTitle} size={18}>{t(id)}</Text>
+        {wear.enabled
+          ? null
+          : (
+            <TouchableOpacity style={styles.btn} onPress={openMenu}>
+              <Icon color={theme['c-font']} name="menu" size={18} />
+            </TouchableOpacity>
+            )}
+        <TouchableOpacity style={{ ...styles.titleBtn, ...(wear.enabled ? { alignItems: 'center' } : null) }} onPress={openMenu}>
+          <Text style={{ ...styles.leftTitle, ...(wear.enabled ? { paddingLeft: 0, paddingRight: 0 } : null) }} size={18}>{t(id)}</Text>
         </TouchableOpacity>
       </View>
       {headerComponents[id] ?? null}
@@ -71,6 +77,7 @@ const RightHeader = () => {
   const t = useI18n()
   const id = useNavActiveId()
   const statusBarHeight = useStatusbarHeight()
+  const wear = useWearM3Tokens()
 
   const openMenu = () => {
     global.app_event.changeMenuVisible(true)
@@ -82,14 +89,18 @@ const RightHeader = () => {
       paddingTop: statusBarHeight,
     }}>
       <View style={styles.left}>
-        <TouchableOpacity style={styles.titleBtn} onPress={openMenu}>
-          <Text style={styles.rightTitle} size={18}>{t(id)}</Text>
+        <TouchableOpacity style={{ ...styles.titleBtn, ...(wear.enabled ? { alignItems: 'flex-end' } : null) }} onPress={openMenu}>
+          <Text style={{ ...styles.rightTitle, ...(wear.enabled ? { paddingLeft: 0, paddingRight: 0 } : null) }} size={18}>{t(id)}</Text>
         </TouchableOpacity>
       </View>
       {headerComponents[id] ?? null}
-      <TouchableOpacity style={styles.btn} onPress={openMenu}>
-        <Icon color={theme['c-font']} name="menu" size={18} />
-      </TouchableOpacity>
+      {wear.enabled
+        ? null
+        : (
+          <TouchableOpacity style={styles.btn} onPress={openMenu}>
+            <Icon color={theme['c-font']} name="menu" size={18} />
+          </TouchableOpacity>
+          )}
       {/* <TouchableOpacity style={styles.btn} onPress={openSetting}>
         <Icon style={{ ...styles.btnText, color: theme['c-font'] }} name="setting" size={styles.btnText.fontSize} />
       </TouchableOpacity> */}

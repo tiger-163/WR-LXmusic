@@ -11,6 +11,8 @@ const defaultSetting: LX.AppSetting = {
   // husk 定制：歌曲来源默认显示原名
   'common.sourceNameType': 'real',
   'common.shareType': 'system',
+  // husk 定制：界面风格（默认原样式，可切换为 Wear M3 风格）
+  'common.uiStyle': 'default',
   'common.isAgreePact': false,
   // husk 修改版：启动时自动检测更新（默认关闭）
   'common.isAutoCheckUpdate': false,

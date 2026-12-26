@@ -8,6 +8,7 @@ import { createStyle } from '@/utils/tools'
 import { useTheme } from '@/store/theme/hook'
 import Text from './Text'
 import { scaleSizeH, scaleSizeW } from '@/utils/pixelRatio'
+import { useWearM3Tokens } from '@/utils/wearM3'
 
 const menuItemHeight = scaleSizeH(40)
 const menuItemWidth = scaleSizeW(100)
@@ -75,6 +76,7 @@ const Menu = ({
   center = false,
 }: Props) => {
   const theme = useTheme()
+  const wear = useWearM3Tokens()
   const windowSize = useWindowSize()
   // const fadeAnim = useRef(new Animated.Value(0)).current
   // console.log(buttonPosition)
@@ -82,9 +84,9 @@ const Menu = ({
   const menuItemStyle = useMemo(() => {
     return {
       width: width ?? menuSize.width ?? menuItemWidth,
-      height: height ?? menuSize.height ?? menuItemHeight,
+      height: Math.max(height ?? menuSize.height ?? menuItemHeight, wear.enabled ? wear.touchTarget : 0),
     }
-  }, [menuSize, width, height])
+  }, [menuSize, width, height, wear.enabled, wear.touchTarget])
 
   const menuStyle = useMemo(() => {
     let menuHeight = menus.length * menuItemStyle.height
@@ -113,8 +115,12 @@ const Menu = ({
     } else {
       frameStyle.right = windowSize.width - buttonPosition.x - buttonPosition.w
     }
+    if (wear.enabled) {
+      // Wear M3：菜单项高度放大到触控目标，并保持圆角卡片
+      frameStyle.height = menus.length * Math.max(menuItemStyle.height, wear.touchTarget)
+    }
     return frameStyle
-  }, [menus.length, menuItemStyle, buttonPosition, windowSize])
+  }, [menus.length, menuItemStyle, buttonPosition, windowSize, wear.enabled, wear.touchTarget])
 
   const menuPress = (menu: Menus[number]) => {
     // if (menu.disabled) return
@@ -127,7 +133,12 @@ const Menu = ({
   // console.log(menuStyle)
   // console.log(menuItemStyle)
   return (
-    <View style={{ ...styles.menu, ...menuStyle, backgroundColor: theme['c-content-background'] }} onStartShouldSetResponder={() => true}>
+    <View style={{
+      ...styles.menu,
+      ...menuStyle,
+      backgroundColor: theme['c-content-background'],
+      borderRadius: wear.enabled ? wear.cardRadius : 2,
+    }} onStartShouldSetResponder={() => true}>
       <Animated.ScrollView keyboardShouldPersistTaps={'always'}>
         {
           menus.map((menu, index) => (

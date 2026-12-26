@@ -8,38 +8,57 @@ import { useIsPlay } from '@/store/player/hook'
 import { useLayout } from '@/utils/hooks'
 import { marginLeft } from '../constant'
 import { BTN_WIDTH } from '../MoreBtn/Btn'
+import { useWearM3Tokens } from '@/utils/wearM3'
 
 // const WIDTH = scaleSizeW(48)
 
 const PrevBtn = ({ size }: { size: number }) => {
   const theme = useTheme()
+  const wear = useWearM3Tokens()
   const handlePlayPrev = () => {
     void playPrev()
   }
   return (
-    <TouchableOpacity style={{ ...styles.cotrolBtn, width: size, height: size }} activeOpacity={0.5} onPress={handlePlayPrev}>
-      <Icon name='prevMusic' color={theme['c-button-font']} rawSize={size * 0.7} />
+    <TouchableOpacity style={{
+      ...styles.cotrolBtn,
+      width: size,
+      height: size,
+      ...(wear.enabled ? { borderRadius: size / 2, backgroundColor: theme['c-primary-background-hover'] } : null),
+    }} activeOpacity={0.5} onPress={handlePlayPrev}>
+      <Icon name='prevMusic' color={wear.enabled ? theme['c-primary-font'] : theme['c-button-font']} rawSize={size * 0.7} />
     </TouchableOpacity>
   )
 }
 const NextBtn = ({ size }: { size: number }) => {
   const theme = useTheme()
+  const wear = useWearM3Tokens()
   const handlePlayNext = () => {
     void playNext()
   }
   return (
-    <TouchableOpacity style={{ ...styles.cotrolBtn, width: size, height: size }} activeOpacity={0.5} onPress={handlePlayNext}>
-      <Icon name='nextMusic' color={theme['c-button-font']} rawSize={size * 0.7} />
+    <TouchableOpacity style={{
+      ...styles.cotrolBtn,
+      width: size,
+      height: size,
+      ...(wear.enabled ? { borderRadius: size / 2, backgroundColor: theme['c-primary-background-hover'] } : null),
+    }} activeOpacity={0.5} onPress={handlePlayNext}>
+      <Icon name='nextMusic' color={wear.enabled ? theme['c-primary-font'] : theme['c-button-font']} rawSize={size * 0.7} />
     </TouchableOpacity>
   )
 }
 
 const TogglePlayBtn = ({ size }: { size: number }) => {
   const theme = useTheme()
+  const wear = useWearM3Tokens()
   const isPlay = useIsPlay()
   return (
-    <TouchableOpacity style={{ ...styles.cotrolBtn, width: size, height: size }} activeOpacity={0.5} onPress={togglePlay}>
-      <Icon name={isPlay ? 'pause' : 'play'} color={theme['c-button-font']} rawSize={size * 0.7} />
+    <TouchableOpacity style={{
+      ...styles.cotrolBtn,
+      width: size,
+      height: size,
+      ...(wear.enabled ? { borderRadius: size / 2, backgroundColor: theme['c-primary'] } : null),
+    }} activeOpacity={0.5} onPress={togglePlay}>
+      <Icon name={isPlay ? 'pause' : 'play'} color={wear.enabled ? theme['c-primary-light-100'] : theme['c-button-font']} rawSize={size * 0.7} />
     </TouchableOpacity>
   )
 }

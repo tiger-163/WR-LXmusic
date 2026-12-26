@@ -606,5 +606,13 @@
   "source_broken_msg_short": "The actual duration ({actual}) is less than 20 seconds. This source may have returned the wrong audio.",
   "source_broken_disable": "Disable & switch",
   "source_broken_keep": "Keep & switch",
-  "source_broken_disabled_tip": "Source \"{name}\" has been marked as invalid and the current custom source has been cleared. Please go to Settings → Source to select one."
+  "source_broken_disabled_tip": "Source \"{name}\" has been marked as invalid and the current custom source has been cleared. Please go to Settings → Source to select one.",
+  "setting_basic_ui_style": "UI style",
+  "setting_basic_ui_style_default": "Default",
+  "setting_basic_ui_style_wear_m3": "Wear M3 (round screen)",
+  "setting_basic_ui_style_tip": "Wear M3 uses round-screen safe insets, large rounded cards and easier-to-tap buttons, and applies matching light/dark themes",
+  "setting_basic_ui_style_wear_m3_enabled": "Wear M3 style enabled",
+  "setting_basic_ui_style_applied": "UI style changed; some styles take full effect after restart",
+  "theme_wear_m3": "Wear M3 Light",
+  "theme_wear_m3_dark": "Wear M3 Dark"
 }

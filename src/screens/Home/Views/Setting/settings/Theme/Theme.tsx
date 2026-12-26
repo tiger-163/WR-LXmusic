@@ -95,10 +95,10 @@ export default memo(() => {
             return <ThemeItem
               key={id}
               color={config.themeColors['c-theme']}
-              image={config.extInfo['bg-image'] ? BG_IMAGES[config.extInfo['bg-image']] : undefined}
+              image={config.extInfo['bg-image'] ? BG_IMAGES[config.extInfo['bg-image'] as keyof typeof BG_IMAGES] : undefined}
               showAll={showAll}
               id={id}
-              name={t(`theme_${id}`)}
+              name={t(`theme_${id}` as any)}
               setTheme={setThemeId} />
           })
         }

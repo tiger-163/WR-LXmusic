@@ -5,6 +5,7 @@ import type { InputType, InputProps } from '@/components/common/Input'
 import Input from '@/components/common/Input'
 import { useTheme } from '@/store/theme/hook'
 import Text from '@/components/common/Text'
+import { useWearM3Tokens } from '@/utils/wearM3'
 
 
 export interface InputItemProps extends InputProps {
@@ -19,6 +20,7 @@ export default memo(({ value, label, onChanged, ...props }: InputItemProps) => {
   const isMountRef = useRef(false)
   const inputRef = useRef<InputType>(null)
   const theme = useTheme()
+  const wear = useWearM3Tokens()
   const saveValue = () => {
     onChanged?.(text, (value: string) => {
       if (!isMountRef.current) return
@@ -68,7 +70,11 @@ export default memo(({ value, label, onChanged, ...props }: InputItemProps) => {
         value={text}
         ref={inputRef}
         onChangeText={handleSetSelectMode}
-        style={{ ...styles.input, backgroundColor: theme['c-primary-input-background'] }}
+        style={{
+          ...styles.input,
+          backgroundColor: theme['c-primary-input-background'],
+          ...(wear.enabled ? { borderRadius: wear.pillRadius, paddingHorizontal: 12, minHeight: wear.touchTarget } : null),
+        }}
         {...props}
         onBlur={saveValue}
        />

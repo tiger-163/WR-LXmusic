@@ -606,5 +606,13 @@
   "source_broken_msg_short": "实际播放时长（{actual}）低于20秒，该音源可能返回了错误的音频。",
   "source_broken_disable": "禁用并换源",
   "source_broken_keep": "不禁用，换源",
-  "source_broken_disabled_tip": "已将音源「{name}」标记为失效，并清空了当前自定义音源。请前往 设置 → 音源 重新选择。"
+  "source_broken_disabled_tip": "已将音源「{name}」标记为失效，并清空了当前自定义音源。请前往 设置 → 音源 重新选择。",
+  "setting_basic_ui_style": "界面风格",
+  "setting_basic_ui_style_default": "默认样式",
+  "setting_basic_ui_style_wear_m3": "Wear M3 风格（圆屏优化）",
+  "setting_basic_ui_style_tip": "Wear M3 风格会使用圆形屏幕安全留白、大圆角卡片与更易点按的按钮，并自动启用配套亮/暗主题",
+  "setting_basic_ui_style_wear_m3_enabled": "已开启 Wear M3 风格",
+  "setting_basic_ui_style_applied": "界面风格已切换，部分样式将在重启后完全生效",
+  "theme_wear_m3": "Wear M3 亮色",
+  "theme_wear_m3_dark": "Wear M3 暗色"
 }

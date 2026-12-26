@@ -3,6 +3,7 @@ import { View } from 'react-native'
 import { createStyle } from '@/utils/tools'
 import { useTheme } from '@/store/theme/hook'
 import Text from '@/components/common/Text'
+import { useWearM3Tokens } from '@/utils/wearM3'
 
 
 interface Props {
@@ -12,10 +13,20 @@ interface Props {
 
 export default ({ title, children }: Props) => {
   const theme = useTheme()
+  const wear = useWearM3Tokens()
 
   return (
-    <View style={styles.container}>
-      <Text style={{ ...styles.title, borderLeftColor: theme['c-primary'] }} size={16} >{title}</Text>
+    <View style={{
+      ...styles.container,
+      ...(wear.enabled ? {
+        backgroundColor: theme['c-primary-background'],
+        borderRadius: wear.cardRadius,
+        paddingHorizontal: 12,
+        paddingVertical: 12,
+        marginBottom: wear.gap,
+      } : null),
+    }}>
+      <Text style={{ ...styles.title, borderLeftColor: theme['c-primary'], ...(wear.enabled ? { borderLeftWidth: 0, paddingLeft: 0 } : null) }} size={16} >{title}</Text>
       <View>
         {children}
       </View>

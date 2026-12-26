@@ -13,6 +13,7 @@ import { createStyle } from '@/utils/tools'
 import { useTheme } from '@/store/theme/hook'
 import { type Source as MusicSource } from '@/store/search/music/state'
 import { type Source as SonglistSource } from '@/store/search/songlist/state'
+import { useWearM3Tokens } from '@/utils/wearM3'
 
 type Sources = Readonly<Array<MusicSource | SonglistSource>>
 type SourceSelectorProps = _SourceSelectorProps<Sources>
@@ -37,6 +38,7 @@ export default forwardRef<HeaderBarType, HeaderBarProps>(({ onSourceChange, onTi
   const sourceSelectorRef = useRef<SourceSelectorType>(null)
   const searchInputRef = useRef<SearchInputType>(null)
   const theme = useTheme()
+  const wear = useWearM3Tokens()
 
   useImperativeHandle(ref, () => ({
     setSourceList(list, source) {
@@ -52,7 +54,20 @@ export default forwardRef<HeaderBarType, HeaderBarProps>(({ onSourceChange, onTi
 
 
   return (
-    <View style={{ ...styles.searchBar, borderBottomColor: theme['c-border-background'] }}>
+    <View style={{
+      ...styles.searchBar,
+      borderBottomColor: theme['c-border-background'],
+      ...(wear.enabled ? {
+        height: wear.touchTarget + 10,
+        borderBottomWidth: 0,
+        borderRadius: wear.pillRadius,
+        backgroundColor: theme['c-primary-background'],
+        marginHorizontal: 4,
+        paddingRight: 6,
+        paddingLeft: 4,
+        alignItems: 'center',
+      } : null),
+    }}>
       <View style={styles.selector}>
         <SourceSelector ref={sourceSelectorRef} onSourceChange={onSourceChange} center />
       </View>

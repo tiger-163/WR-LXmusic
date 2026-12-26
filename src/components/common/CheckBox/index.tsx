@@ -7,6 +7,7 @@ import { scaleSizeH, scaleSizeW } from '@/utils/pixelRatio'
 import { useTheme } from '@/store/theme/hook'
 import Text from '../Text'
 import { Icon } from '../Icon'
+import { useWearM3Tokens } from '@/utils/wearM3'
 
 export interface CheckBoxProps {
   check: boolean
@@ -25,6 +26,7 @@ export interface CheckBoxProps {
 
 export default ({ check, label, children, onChange, helpTitle, helpDesc, disabled = false, need = false, marginRight = 0, marginBottom = 0, size = 1 }: CheckBoxProps) => {
   const theme = useTheme()
+  const wear = useWearM3Tokens()
   const [isDisabled, setDisabled] = useState(false)
   const tintColors = {
     true: theme['c-primary'],
@@ -68,7 +70,12 @@ export default ({ check, label, children, onChange, helpTitle, helpDesc, disable
   }, [helpTitle, helpDesc, size])
 
 
-  const contentStyle = { ...styles.content, marginBottom: scaleSizeH(marginBottom) }
+  const contentStyle = {
+    ...styles.content,
+    marginBottom: scaleSizeH(marginBottom),
+    minHeight: wear.enabled ? wear.touchTarget : undefined,
+    paddingLeft: wear.enabled ? 4 : 0,
+  }
   const labelStyle = { ...styles.label, marginRight: scaleSizeW(marginRight) }
 
   return (

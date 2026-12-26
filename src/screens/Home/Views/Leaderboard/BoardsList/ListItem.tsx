@@ -5,6 +5,7 @@ import Button, { type BtnType } from '@/components/common/Button'
 import { createStyle } from '@/utils/tools'
 import { type BoardItem } from '@/store/leaderboard/state'
 import { Icon } from '@/components/common/Icon'
+import { useWearM3Tokens } from '@/utils/wearM3'
 
 // index={index}
 // longPressIndex={longPressIndex}
@@ -22,6 +23,7 @@ export interface ListItemProps {
 
 export default ({ item, activeId, index, longPressIndex, onBoundChange, onShowMenu }: ListItemProps) => {
   const theme = useTheme()
+  const wear = useWearM3Tokens()
   const buttonRef = useRef<BtnType>(null)
 
   const setPosition = useCallback(() => {
@@ -38,7 +40,18 @@ export default ({ item, activeId, index, longPressIndex, onBoundChange, onShowMe
   return (
     <Button
       ref={buttonRef}
-      style={{ ...styles.button, backgroundColor: index == longPressIndex ? theme['c-button-background-active'] : undefined }}
+      style={{
+        ...styles.button,
+        backgroundColor: index == longPressIndex ? theme['c-button-background-active'] : undefined,
+        ...(wear.enabled ? {
+          borderRadius: wear.itemRadius,
+          marginVertical: 1,
+          paddingLeft: 10,
+          paddingRight: 10,
+          minHeight: wear.touchTarget,
+          backgroundColor: active ? theme['c-primary-background-hover'] : (index == longPressIndex ? theme['c-button-background-active'] : undefined),
+        } : null),
+      }}
       key={item.id} onLongPress={setPosition}
       onPress={() => { onBoundChange(item) }}
     >

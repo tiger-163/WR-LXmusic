@@ -8,6 +8,7 @@ import { scaleSizeAbsHR } from '@/utils/pixelRatio'
 import { defaultHeaders } from './common/Image'
 import SizeView from './SizeView'
 import { useBgPic } from '@/store/common/hook'
+import { useWearM3Tokens } from '@/utils/wearM3'
 
 interface Props {
   children: React.ReactNode
@@ -19,6 +20,8 @@ export default ({ children }: Props) => {
   const theme = useTheme()
   const windowSize = useWindowSize()
   const pic = useBgPic()
+  // husk 定制：Wear M3 圆屏安全区，给内容层四周加内缩（仅内容层，不影响背景）
+  const wear = useWearM3Tokens()
   // const [wh, setWH] = useState<{ width: number | string, height: number | string }>({ width: '100%', height: Dimensions.get('screen').height })
 
   // 固定宽高度 防止弹窗键盘时大小改变导致背景被缩放
@@ -48,7 +51,9 @@ export default ({ children }: Props) => {
       >
       </ImageBackground>
       <View style={{ flex: 1, flexDirection: 'column', backgroundColor: theme['c-main-background'] }}>
-        {children}
+        <View style={{ flex: 1, paddingHorizontal: wear.enabled ? wear.padH : 0, paddingBottom: wear.enabled ? wear.padV : 0 }}>
+          {children}
+        </View>
       </View>
     </View>
   ), [children, theme, windowSize.height, windowSize.width])
@@ -64,7 +69,9 @@ export default ({ children }: Props) => {
           <View style={{ flex: 1, flexDirection: 'column', backgroundColor: theme['c-content-background'], opacity: 0.76 }}></View>
         </ImageBackground>
         <View style={{ flex: 1, flexDirection: 'column' }}>
-          {children}
+          <View style={{ flex: 1, paddingHorizontal: wear.enabled ? wear.padH : 0, paddingBottom: wear.enabled ? wear.padV : 0 }}>
+            {children}
+          </View>
         </View>
       </View>
     )
