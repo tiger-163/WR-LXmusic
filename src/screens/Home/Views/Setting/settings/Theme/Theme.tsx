@@ -72,7 +72,7 @@ export default memo(() => {
     <SubTitle title={t('setting_basic_theme')}>
       <View style={styles.list}>
         {
-          themeInfo.themes.filter(({ id }) => id == WEAR_M3_THEMES.light || id == WEAR_M3_THEMES.dark).map(({ id, config }) => {
+          themeInfo.themes.filter(({ id }) => id == 'wear_m3').map(({ id, config }) => {
             return <ThemeItem
               key={id}
               color={config.themeColors['c-theme']}

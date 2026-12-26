@@ -1,60 +1,59 @@
-// husk 定制：Wear M3 方屏 —— 播放详情页（封面 / 歌词）切换逻辑重构。
-// 原版：PagerView 左右滑动在「封面」与「歌词」两页间切换。
-// 本分支：方屏上改为点按顶部的「封面 / 歌词」分段胶囊切换，避免滑动与手势冲突。
-import { memo, useState, useRef, useMemo, useEffect } from 'react'
-import { View, TouchableOpacity, AppState } from 'react-native'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { View, AppState, ScrollView, useWindowDimensions } from 'react-native'
 
-import Header from './components/Header'
 import Player from './Player'
 import Pic from './Pic'
 import Lyric from './Lyric'
+import MoreActions from './Player/components/MoreActions'
+import SettingPopup, { type SettingPopupType } from '../components/SettingPopup'
+import { WearPageHeader, WearSwipeBack, WearIconButton } from '@/components/wear'
 import { screenkeepAwake, screenUnkeepAwake } from '@/utils/nativeModules/utils'
 import commonState, { type InitState as CommonState } from '@/store/common/state'
-import { createStyle } from '@/utils/tools'
-import { useTheme } from '@/store/theme/hook'
+import { pop } from '@/navigation'
 import { useI18n } from '@/lang'
-import Text from '@/components/common/Text'
-import { useWearM3Tokens } from '@/utils/wearM3'
+import { useWearBackHandler } from '@/utils/wearBack'
+import { WEAR_COLORS, WEAR_SIZE } from '@/config/wearM3'
 
-const LyricPage = ({ activeIndex }: { activeIndex: number }) => {
-  const initedRef = useRef(false)
-  const lyric = useMemo(() => <Lyric />, [])
-  switch (activeIndex) {
-    // case 3:
-    case 1:
-      if (!initedRef.current) initedRef.current = true
-      return lyric
-    default:
-      return initedRef.current ? lyric : null
-  }
-}
+type SubPage = 'player' | 'lyric' | 'pic' | 'more'
 
-const PAGE_TABS = [
-  { id: 0, key: 'player_cover' },
-  { id: 1, key: 'player_lyric' },
-] as const
-
-// global.iskeep = false
 export default memo(({ componentId }: { componentId: string }) => {
-  const theme = useTheme()
   const t = useI18n()
-  const wear = useWearM3Tokens()
-  const [pageIndex, setPageIndex] = useState(0)
+  const { width: screenW } = useWindowDimensions()
+  const padH = Math.round(screenW * WEAR_SIZE.screenMarginPct)
+  const [subPage, setSubPage] = useState<SubPage>('player')
+  const [lyricInited, setLyricInited] = useState(false)
   const showLyricRef = useRef(false)
+  const settingRef = useRef<SettingPopupType>(null)
 
-  const handlePageChange = (index: number) => {
-    if (index == pageIndex) return
-    setPageIndex(index)
-    showLyricRef.current = index == 1
-    if (showLyricRef.current) {
+  const switchPage = useCallback((next: SubPage) => {
+    setSubPage(next)
+    showLyricRef.current = next == 'lyric'
+    if (next == 'lyric') {
+      setLyricInited(true)
       screenkeepAwake()
     } else {
       screenUnkeepAwake()
     }
-  }
+  }, [])
+
+  const closeScreen = useCallback(() => {
+    screenUnkeepAwake()
+    void pop(commonState.componentIds.playDetail || componentId)
+  }, [componentId])
+
+  const handleBack = useCallback(() => {
+    if (subPage != 'player') {
+      switchPage('player')
+      return true
+    }
+    closeScreen()
+    return true
+  }, [subPage, switchPage, closeScreen])
+
+  useWearBackHandler(handleBack, [handleBack])
 
   useEffect(() => {
-    let appstateListener = AppState.addEventListener('change', (state) => {
+    const appstateListener = AppState.addEventListener('change', (state) => {
       switch (state) {
         case 'active':
           if (showLyricRef.current && !commonState.componentIds.comment) screenkeepAwake()
@@ -66,7 +65,7 @@ export default memo(({ componentId }: { componentId: string }) => {
     })
 
     const handleComponentIdsChange = (ids: CommonState['componentIds']) => {
-      if (ids.comment) screenUnkeepAwake()
+      if (ids.comment || !showLyricRef.current) screenUnkeepAwake()
       else if (AppState.currentState == 'active') screenkeepAwake()
     }
 
@@ -77,73 +76,67 @@ export default memo(({ componentId }: { componentId: string }) => {
       appstateListener.remove()
       screenUnkeepAwake()
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  return (
-    <>
-      <Header />
-      <View style={styles.container}>
-        {/* WM3 方屏：用分段胶囊切换封面/歌词，替代原来的左右滑动翻页 */}
-        <View style={{ ...styles.tabBar, paddingHorizontal: wear.gap }}>
-          {
-            PAGE_TABS.map(tab => {
-              const active = pageIndex == tab.id
-              return (
-                <TouchableOpacity
-                  key={tab.id}
-                  style={{
-                    ...styles.tab,
-                    minHeight: wear.touchTarget * 0.8,
-                    borderRadius: wear.pillRadius,
-                    backgroundColor: active ? theme['c-primary-background'] : 'transparent',
-                  }}
-                  onPress={() => { handlePageChange(tab.id) }}
-                >
-                  <Text
-                    style={styles.tabText}
-                    size={12}
-                    color={active ? theme['c-primary-font'] : theme['c-font-label']}
-                  >{t(tab.key)}</Text>
-                </TouchableOpacity>
-              )
-            })
-          }
-        </View>
-        <View style={styles.pageContent}>
-          {pageIndex == 0 ? <Pic componentId={componentId} /> : null}
-          <View style={{ flex: 1, display: pageIndex == 1 ? 'flex' : 'none' }}>
-            <LyricPage activeIndex={pageIndex} />
-          </View>
-        </View>
-        <Player />
-      </View>
-    </>
-  )
-})
+  const subTitle = useMemo(() => {
+    switch (subPage) {
+      case 'lyric': return t('player_lyric')
+      case 'pic': return t('player_cover')
+      case 'more': return t('wear_more')
+      default: return undefined
+    }
+  }, [subPage, t])
 
-const styles = createStyle({
-  container: {
-    flex: 1,
-    flexDirection: 'column',
-  },
-  tabBar: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingBottom: 2,
-  },
-  tab: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginHorizontal: 2,
-  },
-  tabText: {
-    textAlign: 'center',
-  },
-  pageContent: {
-    flex: 1,
-    flexDirection: 'column',
-  },
+  return (
+    <View style={{ flex: 1, backgroundColor: WEAR_COLORS.background }}>
+      <WearSwipeBack onBack={handleBack} style={{ flex: 1, backgroundColor: WEAR_COLORS.background }}>
+        <WearPageHeader
+          onBack={handleBack}
+          title={subTitle}
+          right={subPage == 'player'
+            ? <WearIconButton icon="slider" size={36} iconSize={20} variant="standard" onPress={() => settingRef.current?.show()} />
+            : undefined}
+        />
+
+        {/* 主控页 */}
+        {subPage == 'player'
+          ? (
+              <ScrollView
+                style={{ flex: 1 }}
+                contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingHorizontal: padH, paddingTop: 4, paddingBottom: 14 }}
+                showsVerticalScrollIndicator={false}
+              >
+                <Player
+                  onOpenLyric={() => switchPage('lyric')}
+                  onOpenPic={() => switchPage('pic')}
+                  onOpenMore={() => switchPage('more')}
+                />
+              </ScrollView>
+            )
+          : null}
+
+        {/* 歌词独立整页（初始化后保活） */}
+        {lyricInited
+          ? (
+              <View style={{ flex: 1, display: subPage == 'lyric' ? 'flex' : 'none', paddingHorizontal: 14 }}>
+                <Lyric />
+              </View>
+            )
+          : null}
+
+        {/* 封面独立页 */}
+        {subPage == 'pic'
+          ? (
+              <View style={{ flex: 1 }}>
+                <Pic componentId={componentId} />
+              </View>
+            )
+          : null}
+
+        {/* 溢出功能页 */}
+        {subPage == 'more' ? <MoreActions /> : null}
+      </WearSwipeBack>
+      <SettingPopup ref={settingRef} direction="vertical" />
+    </View>
+  )
 })

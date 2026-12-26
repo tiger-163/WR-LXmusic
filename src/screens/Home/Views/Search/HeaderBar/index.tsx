@@ -56,28 +56,32 @@ export default forwardRef<HeaderBarType, HeaderBarProps>(({ onSourceChange, onTi
   return (
     <View style={{
       ...styles.searchBar,
-      borderBottomColor: theme['c-border-background'],
+      borderBottomColor: 'transparent',
       ...{
-        height: wear.touchTarget + 10,
+        height: 52,
         borderBottomWidth: 0,
-        borderRadius: wear.pillRadius,
-        backgroundColor: theme['c-primary-background'],
-        marginHorizontal: 4,
-        paddingRight: 6,
-        paddingLeft: 4,
+        borderRadius: 0,
+        backgroundColor: 'transparent',
+        marginHorizontal: wear.padH,
+        marginTop: 4,
+        marginBottom: 4,
+        paddingRight: 0,
+        paddingLeft: 0,
         alignItems: 'center',
       },
     }}>
       <View style={styles.selector}>
         <SourceSelector ref={sourceSelectorRef} onSourceChange={onSourceChange} center />
       </View>
-      <SearchInput
-        ref={searchInputRef}
-        onChangeText={onTipSearch}
-        onSubmit={onSearch}
-        onBlur={onHideTipList}
-        onTouchStart={onShowTipList}
-      />
+      <View style={{ flex: 1, flexShrink: 1, marginLeft: 6 }}>
+        <SearchInput
+          ref={searchInputRef}
+          onChangeText={onTipSearch}
+          onSubmit={onSearch}
+          onBlur={onHideTipList}
+          onTouchStart={onShowTipList}
+        />
+      </View>
     </View>
   )
 })

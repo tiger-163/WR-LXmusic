@@ -133,10 +133,12 @@ const styles = StyleSheet.create({
   },
   container: {
     flex: 0,
-    // flexGrow: 0,
-    // borderBottomWidth: BorderWidths.normal,
+    marginTop: 4,
+    marginHorizontal: 12,
+    borderRadius: 26,
+    overflow: 'hidden',
     elevation: 2,
-    maxHeight: '80%',
+    maxHeight: '85%',
   },
   blank: {
     flex: 1,

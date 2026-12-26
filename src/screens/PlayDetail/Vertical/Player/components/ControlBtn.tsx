@@ -1,107 +1,111 @@
-import { TouchableOpacity, View } from 'react-native'
+import { useMemo } from 'react'
+import { TouchableOpacity, View, useWindowDimensions } from 'react-native'
 import { Icon } from '@/components/common/Icon'
-import { useTheme } from '@/store/theme/hook'
-// import { useIsPlay } from '@/store/player/hook'
 import { playNext, playPrev, togglePlay } from '@/core/player/player'
 import { useIsPlay } from '@/store/player/hook'
-import { createStyle } from '@/utils/tools'
-import { useWindowSize } from '@/utils/hooks'
-import { BTN_WIDTH } from './MoreBtn/Btn'
-import { useMemo } from 'react'
-import { useWearM3Tokens } from '@/utils/wearM3'
+import { useSettingValue } from '@/store/setting/hook'
+import { updateSetting } from '@/core/common'
+import { toast } from '@/utils/tools'
+import { useI18n } from '@/lang'
+import { MUSIC_TOGGLE_MODE, MUSIC_TOGGLE_MODE_LIST } from '@/config/constant'
+import { WEAR_COLORS, WEAR_SIZE } from '@/config/wearM3'
 
-const PrevBtn = ({ size }: { size: number }) => {
-  const theme = useTheme()
-  const wear = useWearM3Tokens()
-  const handlePlayPrev = () => {
-    void playPrev()
-  }
+const CircleBtn = ({ icon, iconSize, size, variant = 'surface', onPress }: {
+  icon: string
+  iconSize: number
+  size: number
+  variant?: 'surface' | 'primary'
+  onPress: () => void
+}) => {
+  const hitSlop = Math.max(0, Math.floor((48 - size) / 2))
   return (
-    <TouchableOpacity style={{
-      ...styles.cotrolBtn,
-      width: size,
-      height: size,
-      ...{ borderRadius: size / 2, backgroundColor: theme['c-primary-background-hover'] },
-    }} activeOpacity={0.5} onPress={handlePlayPrev}>
-      <Icon name='prevMusic' color={theme['c-primary-font']} rawSize={size * 0.7} />
+    <TouchableOpacity
+      accessibilityRole="button"
+      activeOpacity={0.75}
+      onPress={onPress}
+      hitSlop={hitSlop}
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        backgroundColor: variant == 'primary' ? WEAR_COLORS.primary : WEAR_COLORS.surfaceContainer,
+        alignItems: 'center',
+        justifyContent: 'center',
+        flexGrow: 0,
+        flexShrink: 0,
+      }}
+    >
+      <Icon
+        name={icon as never}
+        rawSize={iconSize}
+        color={variant == 'primary' ? WEAR_COLORS.onPrimary : WEAR_COLORS.onSurface}
+      />
     </TouchableOpacity>
   )
 }
-const NextBtn = ({ size }: { size: number }) => {
-  const theme = useTheme()
-  const wear = useWearM3Tokens()
-  const handlePlayNext = () => {
-    void playNext()
-  }
-  return (
-    <TouchableOpacity style={{
-      ...styles.cotrolBtn,
-      width: size,
-      height: size,
-      ...{ borderRadius: size / 2, backgroundColor: theme['c-primary-background-hover'] },
-    }} activeOpacity={0.5} onPress={handlePlayNext}>
-      <Icon name='nextMusic' color={theme['c-primary-font']} rawSize={size * 0.7} />
-    </TouchableOpacity>
-  )
-}
 
-const TogglePlayBtn = ({ size }: { size: number }) => {
-  const theme = useTheme()
-  const wear = useWearM3Tokens()
+/** 官方 Wear Media 媒体控制 5 圆按钮行：播放模式 + 上一首 + 大播放/暂停 + 下一首 + 溢出菜单 */
+export default ({ onMore }: { onMore: () => void }) => {
+  const { width: screenW } = useWindowDimensions()
   const isPlay = useIsPlay()
-  return (
-    <TouchableOpacity style={{
-      ...styles.cotrolBtn,
-      width: size,
-      height: size,
-      ...{ borderRadius: size / 2, backgroundColor: theme['c-primary'] },
-    }} activeOpacity={0.5} onPress={togglePlay}>
-      <Icon name={isPlay ? 'pause' : 'play'} color={theme['c-primary-light-100']} rawSize={size * 0.7} />
-    </TouchableOpacity>
-  )
-}
+  const togglePlayMethod = useSettingValue('player.togglePlayMethod')
+  const t = useI18n()
 
-const MAX_SIZE = BTN_WIDTH * 1.6
-const MIN_SIZE = BTN_WIDTH * 1.2
-
-export default () => {
-  const winSize = useWindowSize()
-  const maxHeight = Math.max(winSize.height * 0.11, MIN_SIZE)
-  const containerStyle = useMemo(() => {
-    return {
-      ...styles.conatiner,
-      maxHeight,
+  const toggleNextPlayMode = () => {
+    let index = MUSIC_TOGGLE_MODE_LIST.indexOf(togglePlayMethod)
+    if (++index >= MUSIC_TOGGLE_MODE_LIST.length) index = 0
+    const mode = MUSIC_TOGGLE_MODE_LIST[index]
+    updateSetting({ 'player.togglePlayMethod': mode })
+    let modeName: 'play_list_loop' | 'play_list_random' | 'play_list_order' | 'play_single_loop' | 'play_single'
+    switch (mode) {
+      case MUSIC_TOGGLE_MODE.listLoop:
+        modeName = 'play_list_loop'
+        break
+      case MUSIC_TOGGLE_MODE.random:
+        modeName = 'play_list_random'
+        break
+      case MUSIC_TOGGLE_MODE.list:
+        modeName = 'play_list_order'
+        break
+      case MUSIC_TOGGLE_MODE.singleLoop:
+        modeName = 'play_single_loop'
+        break
+      default:
+        modeName = 'play_single'
+        break
     }
-  }, [maxHeight])
-  const size = Math.min(Math.max(winSize.width * 0.33 * global.lx.fontSize * 0.4, MIN_SIZE), MAX_SIZE, maxHeight)
+    toast(t(modeName))
+  }
+
+  const playModeIcon = useMemo(() => {
+    switch (togglePlayMethod) {
+      case MUSIC_TOGGLE_MODE.listLoop: return 'list-loop'
+      case MUSIC_TOGGLE_MODE.random: return 'list-random'
+      case MUSIC_TOGGLE_MODE.list: return 'list-order'
+      case MUSIC_TOGGLE_MODE.singleLoop: return 'single-loop'
+      default: return 'single'
+    }
+  }, [togglePlayMethod])
+
+  const padH = Math.round(screenW * WEAR_SIZE.screenMarginPct)
+  const availW = screenW - padH * 2
+  let playSize: number = screenW > WEAR_SIZE.largeScreenBreakpoint ? WEAR_SIZE.playButtonLarge : WEAR_SIZE.playButtonSmall
+  let sideSize: number = WEAR_SIZE.mediaSideButton
+  if (sideSize * 4 + playSize + 16 > availW) {
+    sideSize = Math.max(32, Math.floor((availW - playSize - 12) / 4))
+  }
+  if (sideSize * 4 + playSize + 12 > availW) {
+    playSize = Math.max(48, availW - sideSize * 4 - 12)
+  }
+  const sideIcon = Math.max(18, Math.round(sideSize * 0.52))
 
   return (
-    <View style={containerStyle}>
-      <PrevBtn size={size} />
-      <TogglePlayBtn size={size}/>
-      <NextBtn size={size} />
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+      <CircleBtn icon={playModeIcon} iconSize={sideIcon} size={sideSize} onPress={toggleNextPlayMode} />
+      <CircleBtn icon="prevMusic" iconSize={sideIcon} size={sideSize} onPress={() => { void playPrev() }} />
+      <CircleBtn icon={isPlay ? 'pause' : 'play'} iconSize={Math.round(playSize * 0.46)} size={playSize} variant="primary" onPress={() => { void togglePlay() }} />
+      <CircleBtn icon="nextMusic" iconSize={sideIcon} size={sideSize} onPress={() => { void playNext() }} />
+      <CircleBtn icon="dots-vertical" iconSize={sideIcon} size={sideSize} onPress={onMore} />
     </View>
   )
 }
-
-
-const styles = createStyle({
-  conatiner: {
-    flexDirection: 'row',
-    justifyContent: 'space-evenly',
-    alignItems: 'center',
-    flexGrow: 1,
-    flexShrink: 1,
-    paddingHorizontal: '4%',
-    paddingVertical: 22,
-    // backgroundColor: 'rgba(0, 0, 0, .1)',
-  },
-  cotrolBtn: {
-    justifyContent: 'center',
-    alignItems: 'center',
-
-    // backgroundColor: '#ccc',
-    shadowOpacity: 1,
-    textShadowRadius: 1,
-  },
-})

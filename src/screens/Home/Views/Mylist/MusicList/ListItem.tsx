@@ -1,17 +1,15 @@
 import { memo, useRef } from 'react'
 import { View, TouchableOpacity } from 'react-native'
-import { LIST_ITEM_HEIGHT } from '@/config/constant'
 // import { BorderWidths } from '@/theme'
 import { Icon } from '@/components/common/Icon'
 import { createStyle, type RowInfo } from '@/utils/tools'
 import { useTheme } from '@/store/theme/hook'
 import { useAssertApiSupport } from '@/store/common/hook'
-import { scaleSizeH } from '@/utils/pixelRatio'
 import Text from '@/components/common/Text'
 import Badge from '@/components/common/Badge'
 import { useWearM3Tokens } from '@/utils/wearM3'
 
-export const ITEM_HEIGHT = scaleSizeH(LIST_ITEM_HEIGHT)
+export const ITEM_HEIGHT = 64
 
 
 export default memo(({ item, index, activeIndex, onPress, onShowMenu, onLongPress, selectedList, rowInfo, isShowAlbumName, isShowInterval }: {
@@ -49,37 +47,40 @@ export default memo(({ item, index, activeIndex, onPress, onShowMenu, onLongPres
     <View style={{
       ...styles.listItem,
       width: rowInfo.rowWidth,
-      height: Math.max(ITEM_HEIGHT, wear.touchTarget),
-      backgroundColor: isSelected ? theme['c-primary-background-hover'] : 'rgba(0,0,0,0)',
+      height: ITEM_HEIGHT - 4,
+      backgroundColor: isSelected || active ? '#4D3D76' : '#332E3C',
+      borderRadius: 26,
+      marginVertical: 2,
+      paddingLeft: 12,
+      paddingRight: 4,
       opacity: isSupported ? 1 : 0.5,
-      ...{ borderRadius: wear.itemRadius, marginVertical: 1, paddingLeft: 4 },
     }}>
       <TouchableOpacity style={styles.listItemLeft} onPress={() => { onPress(item, index) }} onLongPress={() => { onLongPress(item, index) }}>
         {
           active
-            ? <Icon style={styles.sn} name="play-outline" size={13} color={theme['c-primary-font']} />
-            : <Text style={styles.sn} size={13} color={theme['c-300']}>{index + 1}</Text>
+            ? <Icon style={{ ...styles.sn, width: 22, paddingLeft: 0 }} name="play-outline" rawSize={16} color={'#E9DDFF'} />
+            : <Text style={{ ...styles.sn, fontSize: 12, lineHeight: 16, width: 22, textAlign: 'left', paddingLeft: 0 }} color={'#CAC4D0'}>{index + 1}</Text>
         }
         <View style={styles.itemInfo}>
           {/* <View style={styles.listItemTitle}> */}
-          <Text color={active ? theme['c-primary-font'] : theme['c-font']} numberOfLines={1}>{item.name}</Text>
+          <Text style={{ fontSize: 15, lineHeight: 18 }} color={'#F6EDFF'} numberOfLines={1}>{item.name}</Text>
           {/* </View> */}
           <View style={styles.listItemSingle}>
             <Badge>{item.source.toUpperCase()}</Badge>
-            <Text style={styles.listItemSingleText} size={11} color={active ? theme['c-primary-alpha-200'] : theme['c-500']} numberOfLines={1}>
+            <Text style={{ ...styles.listItemSingleText, fontSize: 12, lineHeight: 15, fontWeight: '400' }} size={12} color={'#CAC4D0'} numberOfLines={1}>
               {singer}
             </Text>
           </View>
         </View>
         {
           isShowInterval ? (
-            <Text size={12} color={active ? theme['c-primary-alpha-400'] : theme['c-250']} numberOfLines={1}>{item.interval}</Text>
+            <Text size={12} style={{ fontSize: 12, lineHeight: 16 }} color={'#CAC4D0'} numberOfLines={1}>{item.interval}</Text>
           ) : null
         }
       </TouchableOpacity>
       {/* <View style={styles.listItemRight}> */}
-      <TouchableOpacity onPress={handleShowMenu} ref={moreButtonRef} style={styles.moreButton}>
-        <Icon name="dots-vertical" style={{ color: theme['c-350'] }} size={12} />
+      <TouchableOpacity onPress={handleShowMenu} ref={moreButtonRef} style={{ width: 38, height: '100%', alignItems: 'center', justifyContent: 'center' }}>
+        <Icon name="dots-vertical" rawSize={20} color={'#CAC4D0'} />
       </TouchableOpacity>
       {/* </View> */}
     </View>

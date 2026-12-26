@@ -1,8 +1,8 @@
 import { memo } from 'react'
-
 import { View } from 'react-native'
 import { createStyle } from '@/utils/tools'
-import Text from '@/components/common/Text'
+import WearText from '@/components/wear/WearText'
+import { WEAR_COLORS } from '@/config/wearM3'
 
 export default memo(({ title, children }: {
   title: string
@@ -10,21 +10,19 @@ export default memo(({ title, children }: {
 }) => {
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>{title}</Text>
+      <WearText variant="titleSmall" color={WEAR_COLORS.onSurfaceVariant} style={styles.title}>{title}</WearText>
       {children}
     </View>
   )
 })
 
-
 const styles = createStyle({
   container: {
-    paddingLeft: 25,
-    marginBottom: 18,
+    paddingLeft: 0,
+    marginBottom: 14,
   },
   title: {
-    marginLeft: -10,
-    marginBottom: 10,
-    // lineHeight: 16,
+    marginLeft: 8,
+    marginBottom: 6,
   },
 })

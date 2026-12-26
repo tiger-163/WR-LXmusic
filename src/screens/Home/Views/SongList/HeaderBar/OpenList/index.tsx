@@ -1,6 +1,6 @@
 import { useRef, forwardRef, useImperativeHandle } from 'react'
 // import { Icon } from '@/components/common/Icon'
-import Button from '@/components/common/Button'
+import WearCompactButton from '@/components/wear/WearCompactButton'
 // import { navigations } from '@/navigation'
 import Modal, { type ModalType } from './Modal'
 import { type Source } from '@/store/songlist/state'
@@ -49,9 +49,7 @@ export default forwardRef<OpenListType, {}>((props, ref) => {
 
   return (
     <>
-      <Button style={styles.button} onPress={() => modalRef.current?.show(songlistInfoRef.current.source)}>
-        <Text>{t('songlist_open')}</Text>
-      </Button>
+      <WearCompactButton label={t('songlist_open')} onPress={() => modalRef.current?.show(songlistInfoRef.current.source)} />
       <Modal ref={modalRef} onOpenId={handleOpenSonglist} />
     </>
   )

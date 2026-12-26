@@ -42,22 +42,22 @@ export default ({ item, activeId, index, longPressIndex, onBoundChange, onShowMe
       ref={buttonRef}
       style={{
         ...styles.button,
-        borderRadius: wear.itemRadius,
-        marginVertical: 1,
-        paddingLeft: 10,
-        paddingRight: 10,
-        minHeight: wear.touchTarget,
-        backgroundColor: active ? theme['c-primary-background-hover'] : (index == longPressIndex ? theme['c-button-background-active'] : undefined),
+        borderRadius: 26,
+        marginVertical: 2,
+        paddingLeft: 14,
+        paddingRight: 12,
+        minHeight: 52,
+        backgroundColor: active ? '#4D3D76' : '#332E3C',
       }}
       key={item.id} onLongPress={setPosition}
       onPress={() => { onBoundChange(item) }}
     >
       {
         active
-          ? <Icon style={styles.listActiveIcon} name="chevron-right" size={12} color={theme['c-primary-font']} />
+          ? <Icon style={styles.listActiveIcon} name="chevron-right" rawSize={20} color={'#E9DDFF'} />
           : null
       }
-      <Text style={styles.listName} size={14} textBreakStrategy="simple" color={active ? theme['c-primary-font-active'] : theme['c-font']} numberOfLines={1}>{item.name}</Text>
+      <Text style={{ ...styles.listName, fontSize: 15, lineHeight: 18, height: undefined, paddingLeft: 4 }} color={'#F6EDFF'} numberOfLines={1}>{item.name}</Text>
     </Button>
   )
 }

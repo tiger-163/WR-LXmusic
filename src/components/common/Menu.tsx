@@ -1,60 +1,20 @@
-import { useImperativeHandle, forwardRef, useMemo, useRef, useState, type Ref } from 'react'
-import { View, Animated, TouchableHighlight } from 'react-native'
-import { useWindowSize } from '@/utils/hooks'
+import { useImperativeHandle, forwardRef, useRef, useState, type Ref } from 'react'
+import { View, ScrollView, useWindowDimensions } from 'react-native'
 
 import Modal, { type ModalType } from './Modal'
 
-import { createStyle } from '@/utils/tools'
-import { useTheme } from '@/store/theme/hook'
-import Text from './Text'
-import { scaleSizeH, scaleSizeW } from '@/utils/pixelRatio'
-import { useWearM3Tokens } from '@/utils/wearM3'
-
-const menuItemHeight = scaleSizeH(40)
-const menuItemWidth = scaleSizeW(100)
+import { useI18n } from '@/lang'
+import WearButton from '@/components/wear/WearButton'
+import TimeText from '@/components/wear/TimeText'
+import { WEAR_COLORS, WEAR_SIZE } from '@/config/wearM3'
 
 export interface Position { w: number, h: number, x: number, y: number, menuWidth?: number, menuHeight?: number }
 export interface MenuSize { width?: number, height?: number }
 export type Menus = Readonly<Array<{ action: string, label: string, disabled?: boolean }>>
 
-const styles = createStyle({
-  mask: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    left: 0,
-    right: 0,
-    opacity: 0,
-    backgroundColor: 'black',
-  },
-  menu: {
-    position: 'absolute',
-    // borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'lightgray',
-    borderRadius: 2,
-    backgroundColor: 'white',
-    elevation: 3,
-  },
-  menuItem: {
-    paddingLeft: 10,
-    paddingRight: 10,
-    // height: menuItemHeight,
-    // width: menuItemWidth,
-    // alignItems: 'center',
-    justifyContent: 'center',
-    // backgroundColor: '#ccc',
-  },
-  // menuText: {
-  //   // textAlign: 'center',
-  //   fontSize: 14,
-  // },
-})
-
 interface Props<M extends Menus = Menus> {
   menus: Readonly<M>
   onPress?: (menu: M[number]) => void
-  buttonPosition: Position
-  menuSize: MenuSize
   onHide: () => void
   width?: number
   height?: number
@@ -63,114 +23,50 @@ interface Props<M extends Menus = Menus> {
   activeId?: M[number]['action'] | null
 }
 
-const Menu = ({
-  buttonPosition,
-  menuSize,
-  menus,
-  width,
-  height,
-  onPress = () => {},
-  onHide,
-  activeId,
-  fontSize = 15,
-  center = false,
-}: Props) => {
-  const theme = useTheme()
-  const wear = useWearM3Tokens()
-  const windowSize = useWindowSize()
-  // const fadeAnim = useRef(new Animated.Value(0)).current
-  // console.log(buttonPosition)
-
-  const menuItemStyle = useMemo(() => {
-    return {
-      width: width ?? menuSize.width ?? menuItemWidth,
-      height: Math.max(height ?? menuSize.height ?? menuItemHeight, wear.touchTarget),
-    }
-  }, [menuSize, width, height, wear.touchTarget])
-
-  const menuStyle = useMemo(() => {
-    let menuHeight = menus.length * menuItemStyle.height
-    const topHeight = buttonPosition.y - 20
-    const bottomHeight = windowSize.height - buttonPosition.y - buttonPosition.h - 20
-    if (menuHeight > topHeight && menuHeight > bottomHeight) menuHeight = Math.max(topHeight, bottomHeight)
-
-    const menuWidth = menuItemStyle.width
-    const bottomSpace = windowSize.height - buttonPosition.y - buttonPosition.h - 20
-    const rightSpace = windowSize.width - buttonPosition.x - menuWidth
-    const showInBottom = bottomSpace >= menuHeight
-    const showInRight = rightSpace >= menuWidth
-    const frameStyle: {
-      height: number
-      width: number
-      top: number
-      left?: number
-      right?: number
-    } = {
-      height: menuHeight,
-      top: showInBottom ? buttonPosition.y + buttonPosition.h : buttonPosition.y - menuHeight,
-      width: menuWidth,
-    }
-    if (showInRight) {
-      frameStyle.left = buttonPosition.x
-    } else {
-      frameStyle.right = windowSize.width - buttonPosition.x - buttonPosition.w
-    }
-    frameStyle.height = menus.length * Math.max(menuItemStyle.height, wear.touchTarget)
-    return frameStyle
-  }, [menus.length, menuItemStyle, buttonPosition, windowSize, wear.touchTarget])
+// husk 定制：菜单改为官方 Wear 操作列表覆盖层（全屏黑底 + 26dp 圆角 Button 列表，4dp 间距），
+// 而非手机式贴边小浮层菜单。
+const Menu = <M extends Menus>({ menus, onPress = () => {}, onHide, activeId, center = true }: Props<M>) => {
+  const t = useI18n()
+  const { width: screenW } = useWindowDimensions()
+  const padH = Math.round(screenW * WEAR_SIZE.screenMarginPct)
 
   const menuPress = (menu: Menus[number]) => {
-    // if (menu.disabled) return
-    onPress(menu)
+    onPress(menu as M[number])
     onHide()
   }
 
-  // console.log('render menu')
-  // console.log(activeId)
-  // console.log(menuStyle)
-  // console.log(menuItemStyle)
   return (
-    <View style={{
-      ...styles.menu,
-      ...menuStyle,
-      backgroundColor: theme['c-content-background'],
-      borderRadius: wear.cardRadius,
-    }} onStartShouldSetResponder={() => true}>
-      <Animated.ScrollView keyboardShouldPersistTaps={'always'}>
-        {
-          menus.map((menu, index) => (
-            menu.disabled
-              ? (
-                  <View
-                    key={menu.action}
-                    style={{ ...styles.menuItem, width: menuItemStyle.width, height: menuItemStyle.height, opacity: 0.4 }}
-                  >
-                    <Text style={{ textAlign: center ? 'center' : 'left' }} size={fontSize} numberOfLines={1}>{menu.label}</Text>
-                  </View>
-                )
-              : menu.action == activeId
-                ? (
-                    <View
-                      key={menu.action}
-                      style={{ ...styles.menuItem, width: menuItemStyle.width, height: menuItemStyle.height }}
-                    >
-                      <Text style={{ textAlign: center ? 'center' : 'left' }} color={theme['c-primary-font-active']} size={fontSize} numberOfLines={1}>{menu.label}</Text>
-                    </View>
-                  )
-                : (
-                    <TouchableHighlight
-                      key={menu.action}
-                      style={{ ...styles.menuItem, width: menuItemStyle.width, height: menuItemStyle.height }}
-                      underlayColor={theme['c-primary-background-active']}
-                      onPress={() => { menuPress(menu) }}
-                    >
-                      <Text style={{ textAlign: center ? 'center' : 'left' }} size={fontSize} numberOfLines={1}>{menu.label}</Text>
-                    </TouchableHighlight>
-                  )
-
-          ))
-        }
-      </Animated.ScrollView>
+    <View style={{ flex: 1, justifyContent: 'center', backgroundColor: WEAR_COLORS.background }}>
+      <View style={{ alignItems: 'center', marginBottom: 12, marginTop: 8 }}>
+        <TimeText />
+      </View>
+      <ScrollView
+        keyboardShouldPersistTaps="always"
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{
+          paddingHorizontal: padH,
+          paddingBottom: 12,
+          flexGrow: 1,
+          justifyContent: 'center',
+        }}
+      >
+        <View onStartShouldSetResponder={() => true}>
+          {menus.map(menu => (
+            <View key={menu.action} style={{ marginBottom: WEAR_SIZE.gapSameGroup }}>
+              <WearButton
+                label={menu.label}
+                centered={center}
+                variant={menu.action == activeId ? 'tonal' : 'default'}
+                disabled={menu.disabled}
+                onPress={() => { menuPress(menu) }}
+              />
+            </View>
+          ))}
+          <View style={{ marginTop: 8 }}>
+            <WearButton label={t('cancel')} centered variant="default" onPress={onHide} minHeight={44} />
+          </View>
+        </View>
+      </ScrollView>
     </View>
   )
 }
@@ -191,18 +87,15 @@ export interface MenuType {
   hide: () => void
 }
 
-const Component = <M extends Menus>({ menus, width, height, activeId, onHide, onPress, fontSize, center }: MenuProps<M>, ref: Ref<MenuType>) => {
-  // console.log(visible)
+const Component = <M extends Menus>({ menus, activeId, onHide, onPress, center }: MenuProps<M>, ref: Ref<MenuType>) => {
   const modalRef = useRef<ModalType>(null)
-  const [position, setPosition] = useState<Position>({ w: 0, h: 0, x: 0, y: 0 })
-  const [menuSize, setMenuSize] = useState<MenuSize>({ })
+  const [, setPosition] = useState<Position>({ w: 0, h: 0, x: 0, y: 0 })
   const hide = () => {
     modalRef.current?.setVisible(false)
   }
   useImperativeHandle(ref, () => ({
-    show(newPosition, menuSize) {
+    show(newPosition) {
       setPosition(newPosition)
-      if (menuSize) setMenuSize(menuSize)
       modalRef.current?.setVisible(true)
     },
     hide() {
@@ -211,11 +104,10 @@ const Component = <M extends Menus>({ menus, width, height, activeId, onHide, on
   }))
 
   return (
-    <Modal onHide={onHide} ref={modalRef}>
-      <Menu menus={menus} width={width} height={height} activeId={activeId} buttonPosition={position} menuSize={menuSize} onPress={onPress} onHide={hide} fontSize={fontSize} center={center} />
+    <Modal onHide={onHide} bgHide={false} bgColor={WEAR_COLORS.background} keyHide={true} ref={modalRef}>
+      <Menu menus={menus} activeId={activeId} onPress={onPress} onHide={hide} center={center} />
     </Modal>
   )
 }
 
-// export default forwardRef(Component) as ForwardRefFn<MenuType>
 export default forwardRef(Component) as <M extends Menus>(p: MenuProps<M> & { ref?: Ref<MenuType> }) => JSX.Element | null

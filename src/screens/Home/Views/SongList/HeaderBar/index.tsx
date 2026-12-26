@@ -48,20 +48,31 @@ export default forwardRef<HeaderBarType, HeaderBarProps>(({ onSortChange, onTagC
   return (
     <View style={styles.searchBar}>
       <SortTab ref={sortTabRef} onSortChange={onSortChange} />
-      <Tag ref={tagRef} onTagChange={onTagChange} />
-      <OpenList ref={openListRef} />
-      <SourceSelector ref={sourceSelectorRef} onSourceChange={onSourceChange} />
+      <View style={styles.chipRow}>
+        <Tag ref={tagRef} onTagChange={onTagChange} />
+        <OpenList ref={openListRef} />
+        <SourceSelector ref={sourceSelectorRef} onSourceChange={onSourceChange} />
+      </View>
     </View>
   )
 })
 
 const styles = createStyle({
   searchBar: {
-    flexDirection: 'row',
-    height: 38,
+    flexDirection: 'column',
     zIndex: 2,
+    paddingTop: 4,
+    paddingBottom: 4,
     // paddingRight: 10,
     // borderBottomWidth: BorderWidths.normal,
+  },
+  chipRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    gap: 6,
+    marginTop: 4,
   },
   selector: {
     width: 86,

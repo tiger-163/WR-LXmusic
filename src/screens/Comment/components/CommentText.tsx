@@ -40,7 +40,7 @@ export default memo(({ text }: { text: string }) => {
             : <Text selectable style={styles.text}>{text.substring(0, length)} <Text color={theme['c-font-label']}>……</Text></Text>
         }
         <TouchableOpacity style={styles.toggle} onPress={() => { setShow(!show) }}>
-          <Text color={theme['c-primary-font']}>{show ? global.i18n.t('comment_hide_text') : global.i18n.t('comment_show_text')}</Text>
+          <Text style={{ fontSize: 12, lineHeight: 18 }} color={theme['c-primary']}>{show ? global.i18n.t('comment_hide_text') : global.i18n.t('comment_show_text')}</Text>
         </TouchableOpacity>
 
       </View>
@@ -50,11 +50,14 @@ export default memo(({ text }: { text: string }) => {
 
 const styles = createStyle({
   text: {
-    marginTop: 5,
-    lineHeight: 19,
+    marginTop: 4,
+    fontSize: 14,
+    lineHeight: 20,
   },
   toggle: {
-    marginTop: 15,
+    marginTop: 6,
+    minHeight: 32,
+    justifyContent: 'center',
     alignSelf: 'flex-end',
   },
 })

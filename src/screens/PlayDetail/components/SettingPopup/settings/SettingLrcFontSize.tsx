@@ -34,9 +34,9 @@ const LrcFontSize = ({ direction }: {
 
   return (
     <View style={styles.container}>
-      <Text>{t('play_detail_setting_lrc_font_size')}</Text>
+      <Text style={{ fontSize: 14, lineHeight: 18 }} color="#F6EDFF">{t('play_detail_setting_lrc_font_size')}</Text>
       <View style={styles.content}>
-        <Text style={styles.label} color={theme['c-font-label']}>{isSliding ? sliderSize : lrcFontSize}</Text>
+        <Text style={{ ...styles.label, fontSize: 13, lineHeight: 16 }} color={theme['c-font-label']}>{isSliding ? sliderSize : lrcFontSize}</Text>
         <Slider
           minimumValue={100}
           maximumValue={300}

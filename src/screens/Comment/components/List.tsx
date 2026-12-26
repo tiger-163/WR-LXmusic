@@ -85,7 +85,8 @@ const List = forwardRef<ListType, ListProps>(({
   return (
     <FlatList
       ref={flatListRef}
-      style={styles.list}
+      style={{ flex: 1 }}
+      contentContainerStyle={{ paddingHorizontal: 14, paddingTop: 4, paddingBottom: 20 }}
       data={currentList}
       onEndReachedThreshold={0.5}
       // maxToRenderPerBatch={4}
@@ -119,7 +120,7 @@ const Footer = ({ label, onLoadMore }: {
     label
       ? (
           <View>
-            <Text onPress={handlePress} style={styles.footer} color={theme['c-font-label']}>{t(label)}</Text>
+            <Text onPress={handlePress} style={{ ...styles.footer, fontSize: 13, lineHeight: 18 }} color={theme['c-font-label']}>{t(label)}</Text>
           </View>
         )
       : null

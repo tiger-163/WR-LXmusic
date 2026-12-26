@@ -1,16 +1,11 @@
-import { useState, useRef, useCallback, useMemo, forwardRef, useImperativeHandle } from 'react'
-import { Animated, View, TouchableOpacity } from 'react-native'
-
-import Text from '@/components/common/Text'
-import Button from '@/components/common/Button'
-import { useTheme } from '@/store/theme/hook'
-import { createStyle } from '@/utils/tools'
-import { BorderWidths } from '@/theme'
-import { scaleSizeH } from '@/utils/pixelRatio'
+import { useState, forwardRef, useImperativeHandle } from 'react'
+import { View } from 'react-native'
+import WearCompactButton from '@/components/wear/WearCompactButton'
+import { WEAR_COLORS, WEAR_SHAPE } from '@/config/wearM3'
 
 export type SelectMode = 'single' | 'range'
-
-export const MULTI_SELECT_BAR_HEIGHT = scaleSizeH(40)
+// 多选栏改为文档流内嵌面板，列表底部无需再预留绝对定位遮挡高度
+export const MULTI_SELECT_BAR_HEIGHT = 0
 
 export interface MultipleModeBarProps {
   onSwitchMode: (mode: SelectMode) => void
@@ -26,141 +21,44 @@ export interface MultipleModeBarType {
 }
 
 export default forwardRef<MultipleModeBarType, MultipleModeBarProps>(({ onSelectAll, onSwitchMode, onExitSelectMode, onDownload }, ref) => {
-  // const isGetDetailFailedRef = useRef(false)
   const [visible, setVisible] = useState(false)
-  const [animatePlayed, setAnimatPlayed] = useState(true)
-  const animFade = useRef(new Animated.Value(0)).current
-  const animTranslateY = useRef(new Animated.Value(0)).current
   const [selectMode, setSelectMode] = useState<SelectMode>('single')
   const [isSelectAll, setIsSelectAll] = useState(false)
-  const theme = useTheme()
 
   useImperativeHandle(ref, () => ({
-    show() {
-      handleShow()
-    },
-    setIsSelectAll(isAll) {
-      setIsSelectAll(isAll)
-    },
-    setSwitchMode(mode: SelectMode) {
-      setSelectMode(mode)
-    },
-    exitSelectMode() {
-      handleHide()
-    },
+    show() { setVisible(true) },
+    setIsSelectAll(isAll) { setIsSelectAll(isAll) },
+    setSwitchMode(mode) { setSelectMode(mode) },
+    exitSelectMode() { setVisible(false); setSelectMode('single'); setIsSelectAll(false) },
   }))
 
-  const handleShow = useCallback(() => {
-    // console.log('show List')
-    setVisible(true)
-    setAnimatPlayed(false)
-    requestAnimationFrame(() => {
-      animTranslateY.setValue(20)
+  if (!visible) return null
 
-      Animated.parallel([
-        Animated.timing(animFade, {
-          toValue: 0.92,
-          duration: 200,
-          useNativeDriver: true,
-        }),
-        Animated.timing(animTranslateY, {
-          toValue: 0,
-          duration: 200,
-          useNativeDriver: true,
-        }),
-      ]).start(() => {
-        setAnimatPlayed(true)
-      })
-    })
-  }, [animFade, animTranslateY])
+  const handleSelectAll = () => {
+    const next = !isSelectAll
+    setIsSelectAll(next)
+    onSelectAll(next)
+  }
 
-  const handleHide = useCallback(() => {
-    setAnimatPlayed(false)
-    Animated.parallel([
-      Animated.timing(animFade, {
-        toValue: 0,
-        duration: 200,
-        useNativeDriver: true,
-      }),
-      Animated.timing(animTranslateY, {
-        toValue: 20,
-        duration: 200,
-        useNativeDriver: true,
-      }),
-    ]).start(finished => {
-      if (!finished) return
-      setVisible(false)
-      setAnimatPlayed(true)
-    })
-  }, [animFade, animTranslateY])
-
-
-  const animaStyle = useMemo(() => ({
-    ...styles.container,
-    height: MULTI_SELECT_BAR_HEIGHT,
-    // backgroundColor: theme['c-content-background'],
-    borderBottomColor: theme['c-border-background'],
-    opacity: animFade, // Bind opacity to animated value
-    transform: [
-      { translateY: animTranslateY },
-    ],
-  }), [animFade, animTranslateY, theme])
-
-  const handleSelectAll = useCallback(() => {
-    const selectAll = !isSelectAll
-    setIsSelectAll(selectAll)
-    onSelectAll(selectAll)
-  }, [isSelectAll, onSelectAll])
-
-  const component = useMemo(() => {
-    return (
-      <Animated.View style={animaStyle}>
-        <View style={styles.switchBtn}>
-          <Button onPress={() => { onSwitchMode('single') }} style={{ ...styles.btn, backgroundColor: selectMode == 'single' ? theme['c-button-background'] : 'rgba(0,0,0,0)' }}>
-            <Text color={theme['c-button-font']}>{global.i18n.t('list_select_single')}</Text>
-          </Button>
-          <Button onPress={() => { onSwitchMode('range') }} style={{ ...styles.btn, backgroundColor: selectMode == 'range' ? theme['c-button-background'] : 'rgba(0,0,0,0)' }}>
-            <Text color={theme['c-button-font']}>{global.i18n.t('list_select_range')}</Text>
-          </Button>
-        </View>
-        <TouchableOpacity onPress={handleSelectAll} style={styles.btn}>
-          <Text color={theme['c-button-font']}>{global.i18n.t(isSelectAll ? 'list_select_unall' : 'list_select_all')}</Text>
-        </TouchableOpacity>
-        { onDownload
-          ? <TouchableOpacity onPress={onDownload} style={styles.btn}>
-              <Text color={theme['c-button-font']}>{global.i18n.t('download_action_batch')}</Text>
-            </TouchableOpacity>
-          : null }
-        <TouchableOpacity onPress={onExitSelectMode} style={styles.btn}>
-          <Text color={theme['c-button-font']}>{global.i18n.t('list_select_cancel')}</Text>
-        </TouchableOpacity>
-      </Animated.View>
-    )
-  }, [animaStyle, selectMode, theme, handleSelectAll, isSelectAll, onExitSelectMode, onSwitchMode])
-
-  return !visible && animatePlayed ? null : component
-})
-
-const styles = createStyle({
-  container: {
-    flex: 1,
-    position: 'absolute',
-    left: 0,
-    bottom: 0,
-    width: '100%',
-    // height: 40,
-    flexDirection: 'row',
-    borderBottomWidth: BorderWidths.normal,
-  },
-  switchBtn: {
-    flexDirection: 'row',
-    flex: 1,
-  },
-  btn: {
-    // flex: 1,
-    paddingLeft: 18,
-    paddingRight: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  return (
+    <View style={{
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      justifyContent: 'center',
+      alignItems: 'center',
+      gap: 4,
+      paddingHorizontal: 8,
+      paddingVertical: 4,
+      marginHorizontal: 12,
+      marginBottom: 6,
+      borderRadius: WEAR_SHAPE.large,
+      backgroundColor: WEAR_COLORS.surfaceContainerLow,
+    }}>
+      <WearCompactButton label={global.i18n.t('list_select_single')} variant={selectMode == 'single' ? 'tonal' : 'default'} onPress={() => { setSelectMode('single'); onSwitchMode('single') }} />
+      <WearCompactButton label={global.i18n.t('list_select_range')} variant={selectMode == 'range' ? 'tonal' : 'default'} onPress={() => { setSelectMode('range'); onSwitchMode('range') }} />
+      <WearCompactButton label={global.i18n.t(isSelectAll ? 'list_select_unall' : 'list_select_all')} onPress={handleSelectAll} />
+      {onDownload ? <WearCompactButton label={global.i18n.t('download_action_batch')} onPress={onDownload} /> : null}
+      <WearCompactButton label={global.i18n.t('list_select_cancel')} onPress={onExitSelectMode} />
+    </View>
+  )
 })

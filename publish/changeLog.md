@@ -1,3 +1,13 @@
+## 1.12.0
+
+- 可共存安装：包名改为 `com.husk.lxmusic.wm3`、桌面名称 `WR:LXmusic WM3`、独立 FileProvider，可与主版本 `com.husk.lxmusic` 同时安装互不覆盖（应用数据按包名隔离，首次使用需导入音源或恢复备份）
+- 严格按官方 Wear Material 3 规范重构，取代手机 M3 思路：垂直 Button 列表主页 Hub，移除底部导航栏与抽屉导航
+- 官方 Wear M3 视觉体系：纯黑 OLED 背景 + SurfaceContainer 按钮 + Primary 浅紫主色、官方字号梯度、26dp 大圆角 Button/Card/SwitchButton、TimeText 与 PositionIndicator
+- 原生字号修复：Wear 主题下文字与图标按真实 sp/dp 渲染，不再放大 1.65 倍
+- 播放详情官方媒体控制：5 圆按钮行（播放模式/上一首/播放暂停/下一首/更多）+ 溢出功能页（加入歌单、下载、评论、桌面歌词、定时关闭、音量与播放设置），歌词与封面独立子页，Now Playing 胶囊条
+- 搜索/歌单广场/我的列表/排行榜/歌单详情/评论/多选栏/加入歌单/设置开关全面 Wear 组件化；搜索页补回歌曲/歌单切换并修复联想词浮层高度
+- 全屏纯黑 Dialog 圆角弹窗，支持右滑返回手势
+
 ## 1.11.0
 
 - 独立 Wear M3 方屏分支（ Wear Material 3 ）：不再于主版本提供模式切换

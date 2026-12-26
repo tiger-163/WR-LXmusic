@@ -607,8 +607,14 @@
   "source_broken_disable": "禁用并换源",
   "source_broken_keep": "不禁用，换源",
   "source_broken_disabled_tip": "已将音源「{name}」标记为失效，并清空了当前自定义音源。请前往 设置 → 音源 重新选择。",
-  "theme_wear_m3": "Wear M3 亮色",
+  "theme_wear_m3": "Wear Material 3",
   "theme_wear_m3_dark": "Wear M3 暗色",
   "player_cover": "封面",
-  "player_lyric": "歌词"
+  "player_lyric": "歌词",
+  "wear_more": "更多操作",
+  "wear_add_to_playlist": "加入歌单",
+  "wear_comments": "评论",
+  "wear_timeout": "定时关闭",
+  "wear_volume_settings": "音量与播放设置",
+  "search_input_placeholder": "搜索歌曲、歌单…"
 }

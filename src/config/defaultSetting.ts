@@ -88,7 +88,7 @@ const defaultSetting: LX.AppSetting = {
   'sync.enable': false,
 
   // 'theme.id': 'blue_plus',
-  'theme.id': 'green',
+  'theme.id': 'wear_m3',
   'theme.lightId': 'green',
   'theme.darkId': 'black',
   'theme.hideBgDark': false,
@@ -97,10 +97,6 @@ const defaultSetting: LX.AppSetting = {
 }
 
 
-// 使用新年皮肤
-if (new Date().getMonth() < 2) {
-  defaultSetting['theme.id'] = 'happy_new_year'
-  defaultSetting['desktopLyric.style.lyricPlayedColor'] = 'rgba(255, 18, 34, 1)'
-}
+// Wear M3 分支固定使用官方 Wear Material 3 主题，不启用新年皮肤
 
 export default defaultSetting

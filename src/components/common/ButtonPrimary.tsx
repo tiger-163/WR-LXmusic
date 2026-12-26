@@ -2,42 +2,38 @@ import { memo } from 'react'
 
 import Button, { type BtnProps } from '@/components/common/Button'
 import Text from '@/components/common/Text'
-import { useTheme } from '@/store/theme/hook'
 import { createStyle } from '@/utils/tools'
-import { useWearM3Tokens } from '@/utils/wearM3'
+import { WEAR_COLORS, WEAR_SHAPE } from '@/config/wearM3'
 
 export interface ButtonProps extends BtnProps {
   size?: number
 }
 
+// husk 定制：Wear 高强调主按钮（Primary 填充 + OnPrimary 深紫文字，26dp 圆角）。
 export default memo(({ disabled, size = 14, onPress, children }: ButtonProps) => {
-  const theme = useTheme()
-  const wear = useWearM3Tokens()
-
   return (
     <Button
       style={{
         ...styles.button,
-        backgroundColor: theme['c-button-background'],
-        borderRadius: wear.pillRadius,
-        paddingHorizontal: 16,
-        paddingVertical: 8,
-        minHeight: wear.touchTarget,
+        backgroundColor: WEAR_COLORS.primary,
+        borderRadius: WEAR_SHAPE.large,
+        paddingHorizontal: 14,
+        paddingVertical: 6,
+        minHeight: 48,
         justifyContent: 'center',
+        opacity: disabled ? 0.38 : 1,
       }}
       onPress={onPress}
       disabled={disabled}
     >
-      <Text size={size} color={theme['c-button-font']}>{children}</Text>
+      <Text size={size} style={{ fontSize: size, lineHeight: 18 }} color={WEAR_COLORS.onPrimary}>{children}</Text>
     </Button>
   )
 })
 
 const styles = createStyle({
   button: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 4,
-    marginRight: 10,
+    marginRight: 8,
+    marginBottom: 4,
   },
 })

@@ -44,7 +44,7 @@ export default () => {
 
   return (
     <View style={styles.container}>
-      <Text>{t('play_detail_setting_lrc_align')}</Text>
+      <Text style={{ fontSize: 14, lineHeight: 18 }} color="#F6EDFF">{t('play_detail_setting_lrc_align')}</Text>
       <View style={styles.content}>
         <View style={styles.list}>
           {

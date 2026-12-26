@@ -27,13 +27,12 @@ const qualityNameKey: Record<string, any> = {
 }
 
 const Item = ({ label, onPress }: { label: string, onPress: () => void }) => {
-  const theme = useTheme()
   return (
     <TouchableOpacity
-      style={{ ...styles.item, backgroundColor: theme['c-primary-light-900-alpha-200'] }}
-      activeOpacity={0.5}
+      style={{ ...styles.item, backgroundColor: '#332E3C', borderRadius: 26, minHeight: 52, justifyContent: 'center' }}
+      activeOpacity={0.75}
       onPress={onPress}>
-      <Text color={theme['c-primary-dark-200']} size={15}>{label}</Text>
+      <Text style={{ fontSize: 15, lineHeight: 20, textAlign: 'center' }} color={'#F6EDFF'}>{label}</Text>
     </TouchableOpacity>
   )
 }
@@ -100,8 +99,8 @@ export default forwardRef<MusicExportQualityPopupType, MusicExportQualityPopupPr
         position="center"
         onHide={handleHide}>
         <View style={styles.body}>
-          <Text style={styles.name} size={17} numberOfLines={2}>{title}</Text>
-          {singer ? <Text style={styles.singer} size={13} color={theme['c-400']} numberOfLines={3}>{singer}</Text> : null}
+          <Text style={{ ...styles.name, fontSize: 16, lineHeight: 20 }} color={'#F6EDFF'} numberOfLines={2}>{title}</Text>
+          {singer ? <Text style={{ ...styles.singer, fontSize: 13, lineHeight: 18 }} color={'#CAC4D0'} numberOfLines={2}>{singer}</Text> : null}
           <ScrollView style={styles.list}>
             <View onStartShouldSetResponder={() => true}>
               {

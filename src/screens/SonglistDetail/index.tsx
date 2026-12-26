@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { View } from 'react-native'
 
 import MusicList, { type MusicListType } from './MusicList'
 import PageContent from '@/components/PageContent'
@@ -8,6 +9,9 @@ import { COMPONENT_IDS } from '@/config/constant'
 import { type ListInfoItem } from '@/store/songlist/state'
 import PlayerBar from '@/components/player/PlayerBar'
 import { ListInfoContext } from './state'
+import { WearPageHeader, WearSwipeBack } from '@/components/wear'
+import { pop } from '@/navigation'
+import commonState from '@/store/common/state'
 
 
 export default ({ componentId, info }: { componentId: string, info: ListInfoItem }) => {
@@ -32,9 +36,14 @@ export default ({ componentId, info }: { componentId: string, info: ListInfoItem
   return (
     <PageContent>
       <StatusBar />
-      <ListInfoContext.Provider value={info}>
-        <MusicList ref={musicListRef} componentId={componentId} />
-      </ListInfoContext.Provider>
+      <WearSwipeBack onBack={() => { void pop(commonState.componentIds.songlistDetail || componentId) }} style={{ flex: 1 }}>
+        <WearPageHeader onBack={() => { void pop(commonState.componentIds.songlistDetail || componentId) }} title={info.name || undefined} />
+        <View style={{ flex: 1 }}>
+          <ListInfoContext.Provider value={info}>
+            <MusicList ref={musicListRef} componentId={componentId} />
+          </ListInfoContext.Provider>
+        </View>
+      </WearSwipeBack>
       <PlayerBar />
     </PageContent>
   )

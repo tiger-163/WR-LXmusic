@@ -35,9 +35,9 @@ const Volume = () => {
 
   return (
     <View style={styles.container}>
-      <Text>{t('play_detail_setting_volume')}</Text>
+      <Text style={{ fontSize: 14, lineHeight: 18 }} color="#F6EDFF">{t('play_detail_setting_volume')}</Text>
       <View style={styles.content}>
-        <Text style={styles.label} color={theme['c-font-label']}>{isSliding ? sliderSize : volume}</Text>
+        <Text style={{ ...styles.label, fontSize: 13, lineHeight: 16 }} color={theme['c-font-label']}>{isSliding ? sliderSize : volume}</Text>
         <Slider
           minimumValue={0}
           maximumValue={100}

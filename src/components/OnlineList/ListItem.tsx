@@ -6,12 +6,10 @@ import Badge, { type BadgeType } from '@/components/common/Badge'
 import { Icon } from '@/components/common/Icon'
 import { useI18n } from '@/lang'
 import { useTheme } from '@/store/theme/hook'
-import { scaleSizeH } from '@/utils/pixelRatio'
-import { LIST_ITEM_HEIGHT } from '@/config/constant'
 import { createStyle, type RowInfo } from '@/utils/tools'
 import { useWearM3Tokens } from '@/utils/wearM3'
 
-export const ITEM_HEIGHT = scaleSizeH(LIST_ITEM_HEIGHT)
+export const ITEM_HEIGHT = 64
 
 const useQualityTag = (musicInfo: LX.Music.MusicInfoOnline) => {
   const t = useI18n()
@@ -64,28 +62,31 @@ export default memo(({ item, index, showSource, onPress, onLongPress, onShowMenu
     <View style={{
       ...styles.listItem,
       width: rowInfo.rowWidth,
-      height: Math.max(ITEM_HEIGHT, wear.touchTarget),
-      backgroundColor: isSelected ? theme['c-primary-background-hover'] : 'rgba(0,0,0,0)',
-      ...{ borderRadius: wear.itemRadius, marginVertical: 1, paddingLeft: 4 },
+      height: ITEM_HEIGHT - 4,
+      backgroundColor: isSelected ? '#4D3D76' : '#332E3C',
+      borderRadius: 26,
+      marginVertical: 2,
+      paddingLeft: 12,
+      paddingRight: 4,
     }}>
       <TouchableOpacity style={styles.listItemLeft} onPress={() => { onPress(item, index) }} onLongPress={() => { onLongPress(item, index) }}>
-        <Text style={styles.sn} size={13} color={theme['c-300']}>{index + 1}</Text>
+        <Text style={{ ...styles.sn, fontSize: 12, lineHeight: 16, width: 24, textAlign: 'left', paddingLeft: 0 }} size={12} color={'#CAC4D0'}>{index + 1}</Text>
         <View style={styles.itemInfo}>
-          <Text numberOfLines={1}>{item.name}</Text>
+          <Text style={{ fontSize: 15, lineHeight: 18 }} color={'#F6EDFF'} numberOfLines={1}>{item.name}</Text>
           <View style={styles.listItemSingle}>
             { tagInfo.type ? <Badge type={tagInfo.type}>{tagInfo.text}</Badge> : null }
             { showSource ? <Badge type="tertiary">{item.source}</Badge> : null }
-            <Text style={styles.listItemSingleText} size={11} color={theme['c-500']} numberOfLines={1}>{singer}</Text>
+            <Text style={{ ...styles.listItemSingleText, fontSize: 12, lineHeight: 15, fontWeight: '400', marginLeft: 4 }} size={12} color={'#CAC4D0'} numberOfLines={1}>{singer}</Text>
           </View>
         </View>
         {
           isShowInterval ? (
-            <Text size={12} color={theme['c-250']} numberOfLines={1}>{item.interval}</Text>
+            <Text size={12} style={{ fontSize: 12, lineHeight: 16, marginLeft: 4 }} color={'#CAC4D0'} numberOfLines={1}>{item.interval}</Text>
           ) : null
         }
       </TouchableOpacity>
-     <TouchableOpacity onPress={handleShowMenu} ref={moreButtonRef} style={styles.moreButton}>
-        <Icon name="dots-vertical" style={{ color: theme['c-350'] }} size={12} />
+     <TouchableOpacity onPress={handleShowMenu} ref={moreButtonRef} style={{ width: 38, height: '100%', alignItems: 'center', justifyContent: 'center' }}>
+        <Icon name="dots-vertical" rawSize={20} color={'#CAC4D0'} />
       </TouchableOpacity>
     </View>
   )

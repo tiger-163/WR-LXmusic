@@ -17,20 +17,20 @@ export interface TagGroupProps {
 export default ({ name, list, onTagChange, activeId }: TagGroupProps) => {
   const theme = useTheme()
   const wear = useWearM3Tokens()
-  const tagButton = { ...styles.tagButton, borderRadius: wear.pillRadius, marginRight: 8, marginBottom: 8, minHeight: wear.touchTarget, justifyContent: 'center' as const, paddingLeft: 4, paddingRight: 4 }
+  const tagButton = { ...styles.tagButton, borderRadius: 26, marginRight: 8, marginBottom: 8, minHeight: 40, justifyContent: 'center' as const, paddingLeft: 4, paddingRight: 4 }
   return (
     <View>
       {
         name
-          ? <Text style={styles.tagTypeTitle} color={theme['c-font-label']}>{name}</Text>
+          ? <Text style={{ ...styles.tagTypeTitle, fontSize: 14, lineHeight: 18 }} color={'#CAC4D0'}>{name}</Text>
           : null
       }
       <View style={styles.tagTypeList}>
         {list.map(item => (
           activeId == item.id
             ? (
-                <View style={{ ...tagButton, backgroundColor: theme['c-primary'] }} key={item.id}>
-                  <Text style={styles.tagButtonText} color={theme['c-primary-light-100']}>{item.name}</Text>
+                <View style={{ ...tagButton, backgroundColor: '#4D3D76' }} key={item.id}>
+                  <Text style={styles.tagButtonText} color={'#F6EDFF'}>{item.name}</Text>
                 </View>
               )
             : (
@@ -39,7 +39,7 @@ export default ({ name, list, onTagChange, activeId }: TagGroupProps) => {
                   key={item.id}
                   onPress={() => { onTagChange(item.name, item.id) }}
                 >
-                  <Text style={styles.tagButtonText} color={theme['c-font']} >{item.name}</Text>
+                  <Text style={styles.tagButtonText} color={'#F6EDFF'} >{item.name}</Text>
                 </Button>
               )
 
@@ -66,9 +66,10 @@ const styles = createStyle({
   },
   tagButtonText: {
     fontSize: 13,
+    lineHeight: 18,
     paddingLeft: 12,
     paddingRight: 12,
-    paddingTop: 8,
-    paddingBottom: 8,
+    paddingTop: 4,
+    paddingBottom: 4,
   },
 })

@@ -6,6 +6,7 @@ import { type LayoutChangeEvent, View } from 'react-native'
 // import TipList from './components/TipList'
 // import MusicList from './components/MusicList'
 import HeaderBar, { type HeaderBarProps, type HeaderBarType } from './HeaderBar'
+import SearchTypeSelector from './SearchTypeSelector'
 import searchState, { type SearchType } from '@/store/search/state'
 import searchMusicState from '@/store/search/music/state'
 import searchSonglistState from '@/store/search/songlist/state'
@@ -50,8 +51,14 @@ export default () => {
 
     const handleTypeChange = (type: SearchType) => {
       searchInfo.current.searchType = type
-      void saveSearchSetting({ type })
-      listRef.current?.loadList(searchState.searchText, searchInfo.current.source, type)
+      const sources = type === 'music' ? searchMusicState.sources : searchSonglistState.sources
+      let source = searchInfo.current.source
+      if (!sources.includes(source)) source = sources.includes('kw') ? 'kw' : sources[0]
+      searchInfo.current.source = source
+      if (source !== 'all') (searchState as { temp_source: LX.OnlineSource }).temp_source = source
+      headerBarRef.current?.setSourceList(sources, source)
+      void saveSearchSetting({ type, source })
+      listRef.current?.loadList(searchState.searchText, source, type)
     }
     global.app_event.on('searchTypeChanged', handleTypeChange)
 
@@ -67,6 +74,7 @@ export default () => {
 
   const handleSourceChange: HeaderBarProps['onSourceChange'] = (source) => {
     searchInfo.current.source = source
+    if (source !== 'all') (searchState as { temp_source: LX.OnlineSource }).temp_source = source
     void saveSearchSetting({ source })
     listRef.current?.loadList(searchState.searchText, source, searchInfo.current.searchType)
   }
@@ -107,6 +115,7 @@ export default () => {
         onHideTipList={handleHideTipList}
         onShowTipList={handleShowTipList}
       />
+      <SearchTypeSelector />
       <View style={styles.content} onLayout={handleLayout}>
         <TipList ref={searchTipListRef} onSearch={handleSearch} />
         <List ref={listRef} onSearch={handleSearch} />

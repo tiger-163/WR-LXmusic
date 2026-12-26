@@ -2,31 +2,27 @@ import { createStyle } from '@/utils/tools'
 
 export default createStyle({
   container: {
-    paddingTop: 5,
-    paddingLeft: 15,
-    paddingRight: 15,
-    paddingBottom: 15,
-    alignItems: 'flex-start',
+    paddingTop: 4,
+    paddingLeft: 0,
+    paddingRight: 0,
+    paddingBottom: 14,
+    alignItems: 'stretch',
+    width: '100%',
   },
-  // title: {
-
-  // },
   label: {
-    width: 50,
+    width: 44,
     textAlign: 'center',
   },
   content: {
-    flexGrow: 0,
-    flexShrink: 1,
+    width: '100%',
     flexDirection: 'row',
     flexWrap: 'nowrap',
     alignItems: 'center',
+    marginTop: 2,
   },
   list: {
-    flexGrow: 0,
-    flexShrink: 1,
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    paddingTop: 5,
+    width: '100%',
+    flexDirection: 'column',
+    paddingTop: 6,
   },
 })

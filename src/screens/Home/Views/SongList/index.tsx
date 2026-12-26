@@ -4,6 +4,8 @@ import Content from './Content'
 import TagList from './TagList'
 import { useTheme } from '@/store/theme/hook'
 import DrawerLayoutFixed, { type DrawerLayoutFixedType } from '@/components/common/DrawerLayoutFixed'
+import { View } from 'react-native'
+import WearCompactButton from '@/components/wear/WearCompactButton'
 import { COMPONENT_IDS } from '@/config/constant'
 import { scaleSizeW } from '@/utils/pixelRatio'
 import type { InitState as CommonState } from '@/store/common/state'
@@ -38,18 +40,25 @@ export default () => {
     }
   }, [])
 
-  const navigationView = () => <TagList />
+  const navigationView = () => (
+    <View style={{ flex: 1, backgroundColor: '#000' }}>
+      <View style={{ paddingHorizontal: 12, paddingTop: 8, paddingBottom: 4 }}>
+        <WearCompactButton icon="chevron-left" label={global.i18n.t('back')} onPress={() => drawer.current?.closeDrawer()} />
+      </View>
+      <TagList />
+    </View>
+  )
   // console.log('render drawer content')
 
   return (
     <DrawerLayoutFixed
       ref={drawer}
       visibleNavNames={[COMPONENT_IDS.home]}
-      widthPercentage={0.8}
+      widthPercentage={1}
       widthPercentageMax={MAX_WIDTH}
       drawerPosition={settingState.setting['common.drawerLayoutPosition']}
       renderNavigationView={navigationView}
-      drawerBackgroundColor={theme['c-content-background']}
+      drawerBackgroundColor={'#000000'}
       style={{ elevation: 1 }}
     >
       <Content />

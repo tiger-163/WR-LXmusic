@@ -1,61 +1,54 @@
-import { memo } from 'react'
 import { View } from 'react-native'
-
-// import Title from './components/Title'
-import MoreBtn from './components/MoreBtn'
 import PlayInfo from './components/PlayInfo'
 import ControlBtn from './components/ControlBtn'
-import { createStyle } from '@/utils/tools'
+import WearText from '@/components/wear/WearText'
+import WearCompactButton from '@/components/wear/WearCompactButton'
+import { usePlayerMusicInfo, useStatusText } from '@/store/player/hook'
+import { useI18n } from '@/lang'
 import { NAV_SHEAR_NATIVE_IDS } from '@/config/constant'
-import { useWearM3Tokens } from '@/utils/wearM3'
-import { useTheme } from '@/store/theme/hook'
+import { WEAR_COLORS } from '@/config/wearM3'
 
+export interface PlayerProps {
+  onOpenLyric: () => void
+  onOpenPic: () => void
+  onOpenMore: () => void
+}
 
-export default memo(() => {
-  const wear = useWearM3Tokens()
-  const theme = useTheme()
+/** 官方 Wear 媒体控制主屏：标题/歌手 + 状态 + 进度条 + 5 圆按钮 + CompactButton 辅助入口（不套手机卡片） */
+export default ({ onOpenLyric, onOpenPic, onOpenMore }: PlayerProps) => {
+  const musicInfo = usePlayerMusicInfo()
+  const statusText = useStatusText()
+  const t = useI18n()
+
   return (
-    <View
-      style={{
-        ...styles.container,
-        ...{
-          backgroundColor: theme['c-primary-background'],
-          borderRadius: wear.cardRadius,
-          marginHorizontal: wear.gap,
-          marginBottom: wear.gap,
-          paddingHorizontal: 12,
-          paddingBottom: 10,
-        },
-      }}
-      nativeID={NAV_SHEAR_NATIVE_IDS.playDetail_player}
-    >
+    <View style={{ width: '100%', alignItems: 'center' }} nativeID={NAV_SHEAR_NATIVE_IDS.playDetail_player}>
+      <WearText variant="titleLarge" color={WEAR_COLORS.onSurface} numberOfLines={1} style={{ textAlign: 'center', width: '100%' }}>
+        {musicInfo.name || ''}
+      </WearText>
+      {musicInfo.singer
+        ? (
+            <WearText variant="labelMedium" color={WEAR_COLORS.onSurfaceVariant} numberOfLines={1} style={{ textAlign: 'center', width: '100%', marginTop: 2 }}>
+              {musicInfo.singer}
+            </WearText>
+          )
+        : null}
+      {statusText
+        ? (
+            <WearText variant="bodySmall" color={WEAR_COLORS.onSurfaceVariant} numberOfLines={1} style={{ textAlign: 'center', marginTop: 2 }}>
+              {statusText}
+            </WearText>
+          )
+        : null}
+
+      <View style={{ height: 10 }} />
       <PlayInfo />
-      <ControlBtn />
-      <MoreBtn />
+      <View style={{ height: 8 }} />
+      <ControlBtn onMore={onOpenMore} />
+      <View style={{ height: 4 }} />
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+        <WearCompactButton icon="lyric-on" label={t('player_lyric')} onPress={onOpenLyric} />
+        <WearCompactButton icon="album" label={t('player_cover')} onPress={onOpenPic} />
+      </View>
     </View>
   )
-})
-
-const styles = createStyle({
-  container: {
-    flex: 0,
-    width: '100%',
-    // paddingTop: progressContentPadding,
-    // marginTop: -progressContentPadding,
-    // backgroundColor: 'rgba(0, 0, 0, .1)',
-    paddingHorizontal: 15,
-    paddingBottom: 15,
-    paddingTop: 5,
-    // backgroundColor: AppColors.primary,
-    // backgroundColor: 'red',
-    flexDirection: 'column',
-  },
-  status: {
-    marginTop: 10,
-    flexDirection: 'column',
-    flex: 0,
-    paddingLeft: 5,
-    justifyContent: 'space-evenly',
-    // backgroundColor: 'rgba(0, 0, 0, .1)',
-  },
-})
+}

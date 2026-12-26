@@ -1,25 +1,17 @@
-import { useEffect, useMemo, useState } from 'react'
-import { ScrollView, TouchableOpacity } from 'react-native'
-
-import { createStyle } from '@/utils/tools'
+import { useEffect, useState } from 'react'
+import { View, useWindowDimensions } from 'react-native'
 import { type SearchType } from '@/store/search/state'
 import { useI18n } from '@/lang'
-import Text from '@/components/common/Text'
-import { useTheme } from '@/store/theme/hook'
 import { getSearchSetting } from '@/utils/data'
-import { BorderWidths } from '@/theme'
-import { useWearM3Tokens } from '@/utils/wearM3'
+import WearButton from '@/components/wear/WearButton'
+import { WEAR_SIZE } from '@/config/wearM3'
 
-const SEARCH_TYPE_LIST = [
-  'music',
-  'songlist',
-] as const
+const SEARCH_TYPE_LIST = ['music', 'songlist'] as const
 
 export default () => {
   const t = useI18n()
-  const theme = useTheme()
-  const wear = useWearM3Tokens()
   const [type, setType] = useState<SearchType>('music')
+  const { width: screenW } = useWindowDimensions()
 
   useEffect(() => {
     void getSearchSetting().then(info => {
@@ -27,63 +19,24 @@ export default () => {
     })
   }, [])
 
-  const list = useMemo(() => {
-    return SEARCH_TYPE_LIST.map(type => ({ label: t(`search_type_${type}`), id: type }))
-  }, [t])
-
-  const handleTypeChange = (type: SearchType) => {
-    setType(type)
-    global.app_event.searchTypeChanged(type)
+  const handleTypeChange = (next: SearchType) => {
+    if (next == type) return
+    setType(next)
+    global.app_event.searchTypeChanged(next)
   }
 
   return (
-    <ScrollView style={styles.container} keyboardShouldPersistTaps={'always'} horizontal={true}>
-      {
-        list.map(t => (
-          <TouchableOpacity style={{
-            ...styles.button,
-            ...{ borderRadius: wear.pillRadius, marginHorizontal: 2, paddingLeft: 10, paddingRight: 10, backgroundColor: type == t.id ? theme['c-primary-background'] : 'transparent' },
-          }} onPress={() => { handleTypeChange(t.id) }} key={t.id}>
-            <Text style={{
-              ...styles.buttonText,
-              borderBottomColor: type == t.id ? theme['c-primary-background-active'] : 'transparent',
-              ...{ borderBottomWidth: 0 },
-            }} color={type == t.id ? theme['c-primary-font-active'] : theme['c-font']}>{t.label}</Text>
-          </TouchableOpacity>
-        ))
-      }
-    </ScrollView>
+    <View style={{ flexDirection: 'row', paddingHorizontal: Math.round(screenW * WEAR_SIZE.screenMarginPct) - 3, marginBottom: 2 }}>
+      {SEARCH_TYPE_LIST.map(id => (
+        <WearButton
+          key={id}
+          label={t(`search_type_${id}`)}
+          variant={type == id ? 'tonal' : 'default'}
+          minHeight={40}
+          onPress={() => handleTypeChange(id)}
+          style={{ flex: 1, marginHorizontal: 3 }}
+        />
+      ))}
+    </View>
   )
 }
-
-const styles = createStyle({
-  container: {
-    height: '100%',
-    flexGrow: 0,
-    flexShrink: 1,
-    // paddingLeft: 5,
-    // paddingRight: 5,
-    // backgroundColor: 'rgba(0,0,0,0.1)',
-  },
-  button: {
-    // height: 38,
-    // lineHeight: 38,
-    justifyContent: 'center',
-    paddingLeft: 8,
-    paddingRight: 8,
-    // width: 80,
-    // backgroundColor: 'rgba(0,0,0,0.1)',
-  },
-  buttonText: {
-    // height: 38,
-    // lineHeight: 38,
-    textAlign: 'center',
-    paddingLeft: 2,
-    paddingRight: 2,
-    // paddingTop: 10,
-    paddingTop: 3,
-    paddingBottom: 3,
-    borderBottomWidth: BorderWidths.normal3,
-    // width: 80,
-  },
-})

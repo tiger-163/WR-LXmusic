@@ -2,34 +2,32 @@ import { memo } from 'react'
 
 import Button, { type BtnProps } from '@/components/common/Button'
 import Text from '@/components/common/Text'
-import { useTheme } from '@/store/theme/hook'
 import { createStyle } from '@/utils/tools'
-import { useWearM3Tokens } from '@/utils/wearM3'
+import { WEAR_COLORS, WEAR_SHAPE } from '@/config/wearM3'
 
 type ButtonProps = BtnProps
 
 export default memo(({ disabled, onPress, children }: ButtonProps) => {
-  const theme = useTheme()
-  const wear = useWearM3Tokens()
-
   return (
     <Button style={{
       ...styles.button,
-      backgroundColor: theme['c-button-background'],
-      ...{ borderRadius: wear.pillRadius, paddingLeft: 16, paddingRight: 16, minHeight: wear.touchTarget, justifyContent: 'center' },
+      backgroundColor: WEAR_COLORS.surfaceContainer,
+      borderRadius: WEAR_SHAPE.large,
+      paddingLeft: 14,
+      paddingRight: 14,
+      minHeight: 48,
+      justifyContent: 'center',
+      opacity: disabled ? 0.38 : 1,
     }} onPress={onPress} disabled={disabled}>
-      <Text size={14} color={theme['c-button-font']}>{children}</Text>
+      <Text size={14} style={{ fontSize: 14, lineHeight: 18 }} color={WEAR_COLORS.onSurface}>{children}</Text>
     </Button>
   )
 })
 
 const styles = createStyle({
   button: {
-    paddingLeft: 10,
-    paddingRight: 10,
-    paddingTop: 5,
-    paddingBottom: 5,
-    borderRadius: 4,
-    marginRight: 10,
+    paddingTop: 6,
+    paddingBottom: 6,
+    marginBottom: 4,
   },
 })

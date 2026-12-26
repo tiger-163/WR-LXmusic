@@ -60,7 +60,7 @@ const Component = <S extends Sources>({ fontSize = 15, center, onSourceChange }:
       activeId={source}
     >
       <View style={styles.sourceMenu}>
-        <Text style={{ textAlign: center ? 'center' : 'left' }} numberOfLines={1} size={fontSize}>{t(`source_${sourceNameType}_${source}`)}</Text>
+        <Text style={{ textAlign: center ? 'center' : 'left', fontSize: 13, lineHeight: 18, color: '#F6EDFF' }} numberOfLines={1} size={fontSize}>{t(`source_${sourceNameType}_${source}`)}</Text>
       </View>
     </DorpDownMenu>
   )
@@ -71,12 +71,16 @@ export default forwardRef(Component) as <S extends Sources>(p: SourceSelectorPro
 
 const styles = createStyle({
   sourceMenu: {
-    height: '100%',
+    height: 40,
     justifyContent: 'center',
     // paddingTop: 12,
     // paddingBottom: 12,
-    paddingLeft: 15,
-    paddingRight: 15,
+    paddingLeft: 12,
+    paddingRight: 12,
+    marginRight: 0,
+    backgroundColor: '#332E3C',
+    borderRadius: 26,
+    minHeight: 40,
     // backgroundColor: '#ccc',
 
   },

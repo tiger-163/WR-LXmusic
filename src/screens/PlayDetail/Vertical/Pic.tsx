@@ -31,11 +31,12 @@ export default ({ componentId }: { componentId: string }) => {
   // console.log('render pic')
 
   const style = useMemo(() => {
-    const imgWidth = Math.min(winWidth * 0.8, (winHeight - statusBarHeight - HEADER_HEIGHT) * 0.5)
+    void statusBarHeight; void HEADER_HEIGHT
+    const imgWidth = Math.min(winWidth * 0.72, winHeight * 0.56)
     return {
       width: imgWidth,
       height: imgWidth,
-      borderRadius: Math.min(wear.cardRadius, imgWidth * 0.5),
+      borderRadius: 26,
     }
   }, [statusBarHeight, winHeight, winWidth, wear.cardRadius])
 

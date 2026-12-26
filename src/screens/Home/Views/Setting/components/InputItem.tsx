@@ -65,7 +65,7 @@ export default memo(({ value, label, onChanged, ...props }: InputItemProps) => {
   }
   return (
     <View style={styles.container}>
-      <Text style={styles.label} size={14}>{label}</Text>
+      <Text style={{ ...styles.label, fontSize: 14, lineHeight: 18 }} size={14} color={'#CAC4D0'}>{label}</Text>
       <Input
         value={text}
         ref={inputRef}
@@ -84,8 +84,8 @@ export default memo(({ value, label, onChanged, ...props }: InputItemProps) => {
 
 const styles = StyleSheet.create({
   container: {
-    paddingLeft: 25,
-    marginBottom: 15,
+    paddingLeft: 0,
+    marginBottom: 14,
   },
   label: {
     marginBottom: 2,

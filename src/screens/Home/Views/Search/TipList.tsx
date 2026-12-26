@@ -1,21 +1,21 @@
 import { useRef, useImperativeHandle, forwardRef, useState, useEffect } from 'react'
 import SearchTipList, { type SearchTipListProps as _SearchTipListProps, type SearchTipListType as _SearchTipListType } from '@/components/SearchTipList'
-import Button from '@/components/common/Button'
-import { createStyle } from '@/utils/tools'
-import Text from '@/components/common/Text'
-import { scaleSizeH } from '@/utils/pixelRatio'
+import WearButton from '@/components/wear/WearButton'
+import { View } from 'react-native'
 import musicSdk from '@/utils/musicSdk'
 import searchState, { type InitState as SearchState } from '@/store/search/state'
 import { setSearchText, setTipList, setTipListInfo } from '@/core/search/search'
 import { debounce } from '@/utils'
 
-export const ITEM_HEIGHT = scaleSizeH(36)
+export const ITEM_HEIGHT = 52
 
 export const debounceTipSearch = debounce((keyword: string, source: SearchState['temp_source'], callback: (list: string[]) => void) => {
-  // console.log(reslutList)
-  void musicSdk[source].tipSearch.search(keyword).then(callback)
+  if (!musicSdk[source]?.tipSearch) {
+    callback([])
+    return
+  }
+  void musicSdk[source].tipSearch.search(keyword).then(callback).catch(() => { callback([]) })
 }, 200)
-
 
 export type SearchTipListProps = _SearchTipListProps<string>
 export type SearchTipListType = _SearchTipListType<string>
@@ -37,9 +37,7 @@ export default forwardRef<TipListType, TipListProps>(({ onSearch }, ref) => {
 
   useEffect(() => {
     isUnmountedRef.current = false
-    return () => {
-      isUnmountedRef.current = true
-    }
+    return () => { isUnmountedRef.current = true }
   }, [])
 
   const handleSearch = (keyword: string, height: number) => {
@@ -73,9 +71,7 @@ export default forwardRef<TipListType, TipListProps>(({ onSearch }, ref) => {
       if (visible) handleSearch(keyword, height)
       else {
         setVisible(true)
-        requestAnimationFrame(() => {
-          handleSearch(keyword, height)
-        })
+        requestAnimationFrame(() => { handleSearch(keyword, height) })
       }
     },
     show(height) {
@@ -83,9 +79,7 @@ export default forwardRef<TipListType, TipListProps>(({ onSearch }, ref) => {
       if (visible) handleShowList(height)
       else {
         setVisible(true)
-        requestAnimationFrame(() => {
-          handleShowList(height)
-        })
+        requestAnimationFrame(() => { handleShowList(height) })
       }
     },
     hide() {
@@ -96,40 +90,24 @@ export default forwardRef<TipListType, TipListProps>(({ onSearch }, ref) => {
     },
   }), [visible])
 
-  const renderItem: SearchTipListProps['renderItem'] = ({ item, index }) => {
-    return (
-      <Button style={styles.item} onPress={() => { onSearch(item) }} key={index}>
-        <Text numberOfLines={1}>{item}</Text>
-      </Button>
-    )
-  }
+  const renderItem: SearchTipListProps['renderItem'] = ({ item, index }) => (
+    <View style={{ height: ITEM_HEIGHT, justifyContent: 'center' }}>
+      <WearButton label={item} minHeight={44} onPress={() => { onSearch(item) }} />
+    </View>
+  )
   const getkey: SearchTipListProps['keyExtractor'] = (item, index) => String(index)
-  const getItemLayout: SearchTipListProps['getItemLayout'] = (data, index) => {
-    return { length: ITEM_HEIGHT, offset: ITEM_HEIGHT * index, index }
-  }
+  const getItemLayout: SearchTipListProps['getItemLayout'] = (data, index) => ({ length: ITEM_HEIGHT, offset: ITEM_HEIGHT * index, index })
 
-  return (
-    visible
-      ? <SearchTipList
+  return visible
+    ? (
+        <SearchTipList
           ref={searchTipListRef}
           renderItem={renderItem}
+          contentContainerStyle={{ padding: 8 }}
           onPressBg={() => searchTipListRef.current?.setList([])}
           keyExtractor={getkey}
           getItemLayout={getItemLayout}
         />
-      : null
-  )
+      )
+    : null
 })
-
-
-const styles = createStyle({
-  item: {
-    height: ITEM_HEIGHT,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingLeft: 15,
-    paddingRight: 15,
-    // backgroundColor: 'rgba(0, 0, 0, 0.2)',
-  },
-})
-

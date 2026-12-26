@@ -1,9 +1,13 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { StyleSheet } from 'react-native'
 import settingState from '@/store/setting/state'
 import MusicList from './MusicList'
 import MyList from './MyList'
 import { useTheme } from '@/store/theme/hook'
 import DrawerLayoutFixed, { type DrawerLayoutFixedType } from '@/components/common/DrawerLayoutFixed'
+import { View } from 'react-native'
+import { useHorizontalMode } from '@/utils/hooks'
+import WearCompactButton from '@/components/wear/WearCompactButton'
 import { COMPONENT_IDS } from '@/config/constant'
 import { scaleSizeW } from '@/utils/pixelRatio'
 import type { InitState as CommonState } from '@/store/common/state'
@@ -48,6 +52,34 @@ export default () => {
     // changeEvent.remove()
     }
   }, [])
+
+  const isHorizontal = useHorizontalMode()
+  const [showLists, setShowLists] = useState(false)
+
+  useEffect(() => {
+    if (isHorizontal) return
+    const changeVisible = (visible: boolean) => {
+      setShowLists(visible)
+    }
+    global.app_event.on('changeLoveListVisible', changeVisible)
+    return () => { global.app_event.off('changeLoveListVisible', changeVisible) }
+  }, [isHorizontal])
+
+  if (!isHorizontal) {
+    return (
+      <View style={{ flex: 1, backgroundColor: '#000' }}>
+        <MusicList />
+        {showLists ? (
+          <View style={{ ...StyleSheet.absoluteFillObject, backgroundColor: '#000' }}>
+            <View style={{ paddingHorizontal: 14, paddingTop: 4, paddingBottom: 2, flexDirection: 'row', alignItems: 'center' }}>
+              <WearCompactButton icon="chevron-left" label={global.i18n.t('back')} onPress={() => setShowLists(false)} />
+            </View>
+            <MyList />
+          </View>
+        ) : null}
+      </View>
+    )
+  }
 
   const navigationView = () => <MyList />
   // console.log('render drawer content')

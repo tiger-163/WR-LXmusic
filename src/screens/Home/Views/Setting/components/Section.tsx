@@ -1,49 +1,28 @@
 import { View } from 'react-native'
-
 import { createStyle } from '@/utils/tools'
-import { useTheme } from '@/store/theme/hook'
-import Text from '@/components/common/Text'
-import { useWearM3Tokens } from '@/utils/wearM3'
-
+import WearListHeader from '@/components/wear/WearListHeader'
+import { WEAR_SIZE } from '@/config/wearM3'
 
 interface Props {
   title: string
   children: React.ReactNode | React.ReactNode[]
 }
 
+// husk 定制：官方 Wear ListHeader（纯文字分节标题，非手机卡片容器）+ 4dp 同组间距列表。
 export default ({ title, children }: Props) => {
-  const theme = useTheme()
-  const wear = useWearM3Tokens()
-
   return (
-    <View style={{
-      ...styles.container,
-      ...{
-        backgroundColor: theme['c-primary-background'],
-        borderRadius: wear.cardRadius,
-        paddingHorizontal: 12,
-        paddingVertical: 12,
-        marginBottom: wear.gap,
-      },
-    }}>
-      <Text style={{ ...styles.title, borderLeftColor: theme['c-primary'], ...{ borderLeftWidth: 0, paddingLeft: 0 } }} size={16} >{title}</Text>
-      <View>
+    <View style={styles.container}>
+      <WearListHeader title={title} marginLeft={8} />
+      <View style={{ marginTop: 4 - WEAR_SIZE.gapSameGroup / 2 }}>
         {children}
       </View>
     </View>
   )
 }
 
-
 const styles = createStyle({
   container: {
-    // paddingLeft: 10,
-    // backgroundColor: 'rgba(0,0,0,0.2)',
-  },
-  title: {
-    borderLeftWidth: 5,
-    paddingLeft: 12,
-    marginBottom: 10,
-    // lineHeight: 16,
+    backgroundColor: 'transparent',
+    marginBottom: WEAR_SIZE.gapGroup,
   },
 })

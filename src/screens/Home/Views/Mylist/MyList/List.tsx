@@ -12,12 +12,11 @@ import { getListPosition, saveListPosition } from '@/utils/data'
 import { setActiveList } from '@/core/list'
 import Text from '@/components/common/Text'
 import { type Position } from './ListMenu'
-import { scaleSizeH } from '@/utils/pixelRatio'
 import Loading from '@/components/common/Loading'
 
 type FlatListType = FlatListProps<LX.List.MyListInfo>
 
-const ITEM_HEIGHT = scaleSizeH(40)
+const ITEM_HEIGHT = 56
 
 const ListItem = memo(({ item, index, activeId, onPress, onShowMenu }: {
   onPress: (item: LX.List.MyListInfo) => void
@@ -49,8 +48,11 @@ const ListItem = memo(({ item, index, activeId, onPress, onShowMenu }: {
   return (
     <View style={{
       ...styles.listItem,
-      height: Math.max(ITEM_HEIGHT, wear.touchTarget),
-      ...{ borderRadius: wear.itemRadius, marginVertical: 2, paddingLeft: 8, backgroundColor: active ? theme['c-primary-background'] : 'transparent' },
+      height: ITEM_HEIGHT - 4,
+      borderRadius: 26,
+      marginVertical: 2,
+      paddingLeft: 14,
+      backgroundColor: active ? '#4D3D76' : '#332E3C',
     }}>
       {
         active
@@ -59,10 +61,10 @@ const ListItem = memo(({ item, index, activeId, onPress, onShowMenu }: {
       }
       { fetching ? <Loading color={active ? theme['c-primary-font'] : theme['c-font']} style={styles.loading} /> : null }
       <TouchableOpacity style={styles.listName} onPress={handlePress}>
-        <Text numberOfLines={1} color={active ? theme['c-primary-font'] : theme['c-font']}>{item.name}</Text>
+        <Text style={{ fontSize: 15, lineHeight: 18 }} numberOfLines={1} color={'#F6EDFF'}>{item.name}</Text>
       </TouchableOpacity>
       <TouchableOpacity onPress={handleShowMenu} ref={moreButtonRef} style={styles.listMoreBtn}>
-        <Icon name="dots-vertical" color={theme['c-350']} size={12} />
+        <Icon name="dots-vertical" rawSize={20} color={'#CAC4D0'} />
       </TouchableOpacity>
     </View>
   )
@@ -125,6 +127,7 @@ export default ({ onShowMenu }: {
       ref={flatListRef}
       onScroll={handleScroll}
       style={styles.container}
+      contentContainerStyle={{ paddingHorizontal: wear.padH, paddingTop: 4, paddingBottom: 12 }}
       data={allList}
       maxToRenderPerBatch={9}
       // updateCellsBatchingPeriod={80}

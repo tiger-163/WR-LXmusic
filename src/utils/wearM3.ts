@@ -1,43 +1,50 @@
-// husk 定制：Wear M3 方屏分支 —— 统一的 UI 尺寸 token（固定启用，无模式开关）。
-// 方屏：不做圆屏安全留白，只保留方屏边距/圆角/触控区。
+// husk 定制：Wear Material 3 方屏分支 —— 组件尺寸 token（原生 dp，未经 UI_FORCE_SCALE 放大）。
 import { useMemo } from 'react'
-import { scaleSizeH, scaleSizeW } from '@/utils/pixelRatio'
-import { WEAR_M3, WEAR_M3_THEMES } from '@/config/wearM3'
+import { useWindowDimensions } from 'react-native'
+import { WEAR_SHAPE, WEAR_SIZE } from '@/config/wearM3'
 
 export interface WearM3Tokens {
-  /** 页面左右边距 */
+  /** 列表/页面左右边距（官方 5.2% 屏宽） */
   padH: number
   /** 页面底部边距 */
   padV: number
-  /** 卡片圆角 */
+  /** 卡片圆角（CornerLarge = 26） */
   cardRadius: number
-  /** 列表项圆角 */
+  /** 列表项圆角（CornerLarge = 26） */
   itemRadius: number
-  /** 胶囊圆角 */
+  /** 按钮圆角（Wear M3 Button 同样为 CornerLarge = 26） */
   pillRadius: number
-  /** 最小触控高度 */
+  /** 最小触控高度（48dp） */
   touchTarget: number
-  /** 卡片间距 */
+  /** 同组元素间距（4dp） */
   gap: number
+  /** 屏宽 */
+  width: number
+  /** 屏高 */
+  height: number
+  /** 是否大屏断点（>225dp） */
+  isLargeScreen: boolean
 }
 
-/** 组件级 token：数值已缩放（含 UI_FORCE_SCALE），可直接用于 style */
 export const useWearM3Tokens = (): WearM3Tokens => {
+  const { width, height } = useWindowDimensions()
   return useMemo(() => ({
-    padH: scaleSizeW(WEAR_M3.screenPaddingH),
-    padV: scaleSizeH(WEAR_M3.screenPaddingV),
-    cardRadius: scaleSizeW(WEAR_M3.radiusCard),
-    itemRadius: scaleSizeW(WEAR_M3.radiusItem),
-    pillRadius: scaleSizeW(WEAR_M3.radiusPill),
-    touchTarget: scaleSizeH(WEAR_M3.touchTarget),
-    gap: scaleSizeW(WEAR_M3.gap),
-  }), [])
+    padH: Math.round(width * WEAR_SIZE.screenMarginPct),
+    padV: WEAR_SIZE.gapGroup,
+    cardRadius: WEAR_SHAPE.large,
+    itemRadius: WEAR_SHAPE.large,
+    pillRadius: WEAR_SHAPE.large,
+    touchTarget: 48,
+    gap: WEAR_SIZE.gapSameGroup,
+    width,
+    height,
+    isLargeScreen: width > WEAR_SIZE.largeScreenBreakpoint,
+  }), [width, height])
 }
 
-/** 是否 WM3 主题（本分支固定为 WM3 亮/暗主题） */
+/** 是否 WM3 主题（本分支固定为 wear_m3） */
 export const isWearM3Theme = (themeId: string): boolean => {
-  return themeId == WEAR_M3_THEMES.light || themeId == WEAR_M3_THEMES.dark
+  return themeId == 'wear_m3' || themeId == 'wear_m3_dark'
 }
 
-/** 获取当前亮暗模式对应的 WM3 主题 ID */
-export const getWearM3ThemeId = (isDark: boolean) => (isDark ? WEAR_M3_THEMES.dark : WEAR_M3_THEMES.light)
+export const getWearM3ThemeId = () => 'wear_m3'

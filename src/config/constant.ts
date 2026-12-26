@@ -97,7 +97,7 @@ export const storageDataPrefixOld = {
   notificationTipEnable: '@notification_tip_enable',
 } as const
 
-export const APP_PROVIDER_NAME = 'com.husk.lxmusic.provider'
+export const APP_PROVIDER_NAME = 'com.husk.lxmusic.wm3.provider'
 
 
 export const NAV_MENUS = [

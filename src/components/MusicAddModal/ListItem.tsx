@@ -1,18 +1,14 @@
-import { View } from 'react-native'
-import Button from '@/components/common/Button'
-import Text from '@/components/common/Text'
-import { BorderWidths } from '@/theme'
-import { createStyle, toast } from '@/utils/tools'
-import { useTheme } from '@/store/theme/hook'
+import type { DimensionValue } from 'react-native'
+import WearButton from '@/components/wear/WearButton'
 import { useMusicExistsList } from '@/store/list/hook'
+import { toast } from '@/utils/tools'
 
 export default ({ listInfo, onPress, musicInfo, width }: {
   listInfo: LX.List.MyListInfo
   onPress: (listInfo: LX.List.MyListInfo) => void
   musicInfo: LX.Music.MusicInfo
-  width: number
+  width: DimensionValue
 }) => {
-  const theme = useTheme()
   const isExists = useMusicExistsList(listInfo, musicInfo)
 
   const handlePress = () => {
@@ -24,33 +20,15 @@ export default ({ listInfo, onPress, musicInfo, width }: {
   }
 
   return (
-    <View style={{ ...styles.listItem, width }}>
-      <Button
-        style={{ ...styles.button, backgroundColor: theme['c-button-background'], borderColor: theme['c-primary-light-400-alpha-300'], opacity: isExists ? 0.4 : 1 }}
-        onPress={handlePress}
-      >
-        <Text numberOfLines={1} size={14} color={theme['c-button-font']}>{listInfo.name}</Text>
-      </Button>
-    </View>
+    <WearButton
+      label={listInfo.name}
+      onPress={handlePress}
+      style={{ width, marginVertical: 2, opacity: isExists ? 0.45 : 1 }}
+    />
   )
 }
 
-export const styles = createStyle({
-  listItem: {
-    // width: '50%',
-    paddingRight: 13,
-    // backgroundColor: 'rgba(0,0,0,0.2)',
-  },
-  button: {
-    height: 36,
-    paddingLeft: 10,
-    paddingRight: 10,
-    marginRight: 10,
-    marginBottom: 10,
-    borderRadius: 4,
-    width: '100%',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: BorderWidths.normal1,
-  },
-})
+export const styles = {
+  listItem: { width: '100%' },
+  button: { minHeight: 52, borderRadius: 26, justifyContent: 'center' },
+}

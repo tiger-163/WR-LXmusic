@@ -2,9 +2,9 @@ import Text from '@/components/common/Text'
 import { useI18n } from '@/lang'
 import { useSettingValue } from '@/store/setting/hook'
 import { useTheme } from '@/store/theme/hook'
-import { createStyle } from '@/utils/tools'
+import { WEAR_COLORS, WEAR_SIZE } from '@/config/wearM3'
 import { forwardRef, useImperativeHandle, useRef, useState } from 'react'
-import { ScrollView, View } from 'react-native'
+import { ScrollView, View, useWindowDimensions } from 'react-native'
 import HistorySearch, { type HistorySearchType } from './HistorySearch'
 import HotSearch, { type HotSearchType } from './HotSearch'
 
@@ -18,7 +18,6 @@ export interface BlankViewType {
 }
 
 export default forwardRef<BlankViewType, BlankViewProps>(({ onSearch }, ref) => {
-  // const [listType, setListType] = useState<SearchState['searchType']>('music')
   const [visible, setVisible] = useState(false)
   const hotSearchRef = useRef<HotSearchType>(null)
   const historySearchRef = useRef<HistorySearchType>(null)
@@ -26,6 +25,8 @@ export default forwardRef<BlankViewType, BlankViewProps>(({ onSearch }, ref) => 
   const isShowHistorySearch = useSettingValue('search.isShowHistorySearch')
   const t = useI18n()
   const theme = useTheme()
+  const { width: screenW } = useWindowDimensions()
+  const padH = Math.round(screenW * WEAR_SIZE.screenMarginPct)
 
   const handleShow = (source: Source) => {
     hotSearchRef.current?.show(source)
@@ -37,45 +38,24 @@ export default forwardRef<BlankViewType, BlankViewProps>(({ onSearch }, ref) => 
       if (visible) handleShow(source)
       else {
         setVisible(true)
-        requestAnimationFrame(() => {
-          handleShow(source)
-        })
+        requestAnimationFrame(() => { handleShow(source) })
       }
     },
   }), [visible])
 
+  if (!visible) return null
+  if (!isShowHotSearch && !isShowHistorySearch) {
+    return (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 }}>
+        <Text size={18} style={{ textAlign: 'center' }} color={WEAR_COLORS.onSurfaceVariant}>{t('search__welcome')}</Text>
+      </View>
+    )
+  }
+
   return (
-    visible
-      ? isShowHotSearch || isShowHistorySearch
-        ? (
-            <ScrollView>
-              <View style={styles.content}>
-                { isShowHotSearch ? <HotSearch ref={hotSearchRef} onSearch={onSearch} /> : null }
-                { isShowHistorySearch ? <HistorySearch ref={historySearchRef} onSearch={onSearch} /> : null }
-              </View>
-            </ScrollView>
-          )
-        : (
-            <View style={styles.welcome}>
-              <Text size={22} color={theme['c-font-label']}>{t('search__welcome')}</Text>
-            </View>
-          )
-      : null
-
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: padH, paddingTop: 4, paddingBottom: 20 }} showsVerticalScrollIndicator={false}>
+      {isShowHotSearch ? <HotSearch ref={hotSearchRef} onSearch={onSearch} /> : null}
+      {isShowHistorySearch ? <HistorySearch ref={historySearchRef} onSearch={onSearch} /> : null}
+    </ScrollView>
   )
-})
-
-
-const styles = createStyle({
-  content: {
-    // paddingTop: 15,
-    paddingBottom: 15,
-    paddingLeft: 15,
-    paddingRight: 15,
-  },
-  welcome: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
 })

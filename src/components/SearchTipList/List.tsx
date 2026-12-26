@@ -13,6 +13,7 @@ export type ListProps<T> = Pick<FlatListProps<T>,
 | 'keyExtractor'
 | 'getItemLayout'
 | 'keyboardShouldPersistTaps'
+| 'contentContainerStyle'
 >
 
 export interface ListType<T> {

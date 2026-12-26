@@ -46,14 +46,18 @@ export default forwardRef<HeaderBarType, HeaderBarProps>(({ onShowBound, onSourc
       ...{
         height: wear.touchTarget + 10,
         borderBottomWidth: 0,
-        borderRadius: wear.pillRadius,
-        backgroundColor: theme['c-primary-background'],
-        marginHorizontal: 4,
+        backgroundColor: 'transparent',
+        paddingHorizontal: Math.round(wear.width * 0.052),
+        marginHorizontal: 0,
+        marginTop: 2,
+        marginBottom: 4,
         alignItems: 'center',
       },
     }}>
       <SourceSelector ref={sourceSelectorRef} onSourceChange={onSourceChange} />
-      <ActiveListName ref={activeListNameRef} onShowBound={onShowBound} />
+      <View style={{ flex: 1, minWidth: 0, marginLeft: 6, height: 40, borderRadius: 26, backgroundColor: '#332E3C', justifyContent: 'center' }}>
+        <ActiveListName ref={activeListNameRef} onShowBound={onShowBound} />
+      </View>
     </View>
   )
 })

@@ -48,13 +48,13 @@ export default forwardRef<SortTabType, SortTabProps>(({ onSortChange }, ref) => 
         sorts.map(s => (
           <TouchableOpacity style={{
             ...styles.button,
-            ...{ borderRadius: wear.pillRadius, backgroundColor: activeId == s.id ? theme['c-primary-background'] : 'transparent', paddingLeft: 10, paddingRight: 10, marginHorizontal: 1 },
+            ...{ borderRadius: wear.pillRadius, backgroundColor: activeId == s.id ? '#4D3D76' : '#332E3C', paddingLeft: 12, paddingRight: 12, marginHorizontal: 2, marginVertical: 4, minHeight: 36 },
           }} onPress={() => { handleSortChange(s.id) }} key={s.id}>
             <Text style={{
               ...styles.buttonText,
               borderBottomColor: activeId == s.id ? theme['c-primary-background-active'] : 'transparent',
               ...{ borderBottomWidth: 0 },
-            }} color={activeId == s.id ? theme['c-primary-font-active'] : theme['c-font']}>{s.label}</Text>
+            fontSize: 13, lineHeight: 18, paddingVertical: 4 }} color={activeId == s.id ? '#F6EDFF' : '#CAC4D0'}>{s.label}</Text>
           </TouchableOpacity>
         ))
       }
@@ -65,7 +65,8 @@ export default forwardRef<SortTabType, SortTabProps>(({ onSortChange }, ref) => 
 
 const styles = createStyle({
   container: {
-    flexGrow: 1,
+    height: 44,
+    flexGrow: 0,
     flexShrink: 1,
     // paddingLeft: 5,
     // paddingRight: 5,

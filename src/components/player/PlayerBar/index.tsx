@@ -1,101 +1,72 @@
-import { memo, useMemo } from 'react'
-import { View } from 'react-native'
+import { memo } from 'react'
+import { TouchableOpacity, View, useWindowDimensions } from 'react-native'
 import { useKeyboard } from '@/utils/hooks'
-
-import Pic from './components/Pic'
-import Title from './components/Title'
-import PlayInfo from './components/PlayInfo'
-import ControlBtn from './components/ControlBtn'
-import { createStyle } from '@/utils/tools'
-// import { useSettingValue } from '@/store/setting/hook'
-import { useTheme } from '@/store/theme/hook'
+import Image from '@/components/common/Image'
+import { Icon } from '@/components/common/Icon'
+import WearText from '@/components/wear/WearText'
+import { usePlayerMusicInfo, useIsPlay } from '@/store/player/hook'
+import { playNext, togglePlay } from '@/core/player/player'
+import { navigations } from '@/navigation'
+import commonState from '@/store/common/state'
 import { useSettingValue } from '@/store/setting/hook'
-import { useWearM3Tokens } from '@/utils/wearM3'
+import { WEAR_COLORS, WEAR_SHAPE, WEAR_SIZE } from '@/config/wearM3'
 
-
+/** 官方 Wear Now Playing Chip：SurfaceContainer 底、26dp 圆角、小封面 + 歌名 + 播放控制 */
 export default memo(({ isHome = false }: { isHome?: boolean }) => {
-  // const { onLayout, ...layout } = useLayout()
   const { keyboardShown } = useKeyboard()
-  const theme = useTheme()
+  const { width: screenW } = useWindowDimensions()
   const autoHidePlayBar = useSettingValue('common.autoHidePlayBar')
-  const wear = useWearM3Tokens()
+  const musicInfo = usePlayerMusicInfo()
+  const isPlay = useIsPlay()
+  void isHome
 
-  const playerComponent = useMemo(() => (
-    <View style={{
-      ...styles.container,
-      backgroundColor: theme['c-primary-background'],
-      borderRadius: wear.cardRadius,
-      borderTopLeftRadius: wear.cardRadius,
-      borderTopRightRadius: wear.cardRadius,
-      marginHorizontal: wear.gap,
-      marginBottom: wear.gap,
-      paddingVertical: 6,
-      paddingLeft: 8,
-    }}>
-      <Pic isHome={isHome} />
-      <View style={styles.center}>
-        <Title isHome={isHome} />
-        {/* <View style={{ ...styles.row, justifyContent: 'space-between' }}>
-          <PlayTime />
-        </View> */}
-        <PlayInfo isHome={isHome} />
-      </View>
-      <View style={styles.right}>
-        <ControlBtn />
+  if (autoHidePlayBar && keyboardShown) return null
+  if (!musicInfo.id) return null
+
+  const padH = Math.round(screenW * WEAR_SIZE.screenMarginPct)
+  const handleOpen = () => {
+    const homeId = commonState.componentIds.home
+    if (homeId) navigations.pushPlayDetailScreen(homeId)
+  }
+
+  return (
+    <View style={{ paddingHorizontal: padH, paddingBottom: 8, backgroundColor: WEAR_COLORS.background }}>
+      <View style={{
+        height: 52,
+        borderRadius: WEAR_SHAPE.large,
+        backgroundColor: WEAR_COLORS.surfaceContainer,
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingLeft: 7,
+        paddingRight: 2,
+      }}>
+        <TouchableOpacity activeOpacity={0.75} onPress={handleOpen} style={{ flexDirection: 'row', alignItems: 'center', flex: 1, flexShrink: 1, minWidth: 0, height: '100%' }}>
+          <View style={{ width: 38, height: 38, borderRadius: 19, overflow: 'hidden', backgroundColor: WEAR_COLORS.surfaceContainerHigh, flexShrink: 0 }}>
+            <Image url={musicInfo.pic} style={{ width: 38, height: 38, borderRadius: 19 }} />
+          </View>
+          <WearText variant="labelMedium" color={WEAR_COLORS.onSurface} numberOfLines={1} style={{ marginLeft: 8, marginRight: 4, flexShrink: 1 }}>
+            {musicInfo.name || ''}
+          </WearText>
+        </TouchableOpacity>
+        <TouchableOpacity
+          accessibilityRole="button"
+          activeOpacity={0.75}
+          onPress={() => { void togglePlay() }}
+          style={{ width: 44, height: 48, alignItems: 'center', justifyContent: 'center' }}
+        >
+          <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: WEAR_COLORS.primary, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name={isPlay ? 'pause' : 'play'} rawSize={20} color={WEAR_COLORS.onPrimary} />
+          </View>
+        </TouchableOpacity>
+        <TouchableOpacity
+          accessibilityRole="button"
+          activeOpacity={0.75}
+          onPress={() => { void playNext() }}
+          style={{ width: 40, height: 48, alignItems: 'center', justifyContent: 'center' }}
+        >
+          <Icon name="nextMusic" rawSize={22} color={WEAR_COLORS.onSurface} />
+        </TouchableOpacity>
       </View>
     </View>
-  ), [theme, isHome, wear.cardRadius, wear.gap])
-
-  // console.log('render pb')
-
-  return autoHidePlayBar && keyboardShown ? null : playerComponent
-})
-
-
-const styles = createStyle({
-  container: {
-    width: '100%',
-    // height: 100,
-    // paddingTop: progressContentPadding,
-    // marginTop: -progressContentPadding,
-    // backgroundColor: 'rgba(0, 0, 0, .1)',
-    // borderTopWidth: BorderWidths.normal2,
-    paddingVertical: 5,
-    paddingLeft: 5,
-    // backgroundColor: AppColors.primary,
-    // backgroundColor: 'red',
-    borderTopLeftRadius: 6,
-    borderTopRightRadius: 6,
-    flexDirection: 'row',
-    alignItems: 'center',
-    elevation: 10,
-  },
-  left: {
-    // borderRadius: 3,
-    flexGrow: 0,
-    flexShrink: 0,
-  },
-  center: {
-    flexDirection: 'column',
-    flexGrow: 1,
-    flexShrink: 1,
-    paddingLeft: 5,
-    height: '100%',
-    // justifyContent: 'space-evenly',
-    // height: 48,
-    // backgroundColor: 'rgba(0, 0, 0, .1)',
-  },
-  right: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexGrow: 0,
-    flexShrink: 0,
-    paddingLeft: 5,
-    paddingRight: 5,
-  },
-  // row: {
-  //   flexDirection: 'row',
-  //   flexGrow: 0,
-  //   flexShrink: 0,
-  // },
+  )
 })

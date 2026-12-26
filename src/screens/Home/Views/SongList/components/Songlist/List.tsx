@@ -1,21 +1,14 @@
 import { useRef, useState, useMemo, forwardRef, useImperativeHandle } from 'react'
 import { FlatList, View, RefreshControl, type FlatListProps } from 'react-native'
-
 import ListItem from './ListItem'
-// import { navigations } from '@/navigation'
 import { type ListInfoItem } from '@/store/songlist/state'
-import { useLayout } from '@/utils/hooks'
 import { useTheme } from '@/store/theme/hook'
 import { useI18n } from '@/lang'
-import { scaleSizeW } from '@/utils/pixelRatio'
-import { createStyle } from '@/utils/tools'
 import Text from '@/components/common/Text'
+import { WEAR_COLORS, WEAR_SIZE } from '@/config/wearM3'
+import { useWindowDimensions } from 'react-native'
 
 type FlatListType = FlatListProps<ListInfoItem>
-
-// const MAX_WIDTH = scaleSizeW(110)
-const MIN_WIDTH = scaleSizeW(110)
-const GAP = scaleSizeW(20)
 
 export interface ListProps {
   onRefresh: () => void
@@ -31,17 +24,16 @@ export interface ListType {
 
 export default forwardRef<ListType, ListProps>(({ onRefresh, onLoadMore, onOpenDetail }, ref) => {
   const flatListRef = useRef<FlatList>(null)
-  const [currentList, setList] = useState<ListInfoItem[]>([])
+  const [currentList, setCurrentList] = useState<ListInfoItem[]>([])
   const [showSource, setShowSource] = useState(false)
   const [status, setStatus] = useState<Status>('idle')
-  const { onLayout, width } = useLayout()
   const theme = useTheme()
-  // console.log('render songlist')
+  const { width: screenW } = useWindowDimensions()
+  const padH = Math.round(screenW * WEAR_SIZE.screenMarginPct)
 
   useImperativeHandle(ref, () => ({
     setList(list, showSource = false) {
-      // rawListRef.current = list
-      setList(list)
+      setCurrentList(list)
       setShowSource(showSource)
     },
     setStatus(val) {
@@ -58,38 +50,29 @@ export default forwardRef<ListType, ListProps>(({ onRefresh, onLoadMore, onOpenD
     <ListItem
       item={item}
       index={index}
-      width={rowInfo.width}
+      width={screenW - padH * 2}
       showSource={showSource}
       onPress={onOpenDetail}
     />
   )
   const getkey: FlatListType['keyExtractor'] = item => item.id
-  // const getItemLayout: FlatListType['getItemLayout'] = (data, index) => {
-  //   return { length: ITEM_HEIGHT, offset: ITEM_HEIGHT * index, index }
-  // }
   const refreshControl = useMemo(() => (
     <RefreshControl
-      colors={[theme['c-primary']]}
-      // progressBackgroundColor={theme.primary}
+      colors={[WEAR_COLORS.primary]}
+      progressBackgroundColor={WEAR_COLORS.surfaceContainer}
       refreshing={status == 'refreshing'}
-      onRefresh={onRefresh} />
-  ), [status, onRefresh, theme])
+      onRefresh={onRefresh}
+    />
+  ), [status, onRefresh])
+
   const footerComponent = useMemo(() => {
     let label: FooterLabel
     switch (status) {
       case 'refreshing': return null
-      case 'loading':
-        label = 'list_loading'
-        break
-      case 'end':
-        label = 'list_end'
-        break
-      case 'error':
-        label = 'list_error'
-        break
-      case 'idle':
-        label = null
-        break
+      case 'loading': label = 'list_loading'; break
+      case 'end': label = 'list_end'; break
+      case 'error': label = 'list_error'; break
+      default: label = null
     }
     return (
       <View style={{ width: '100%' }}>
@@ -98,120 +81,36 @@ export default forwardRef<ListType, ListProps>(({ onRefresh, onLoadMore, onOpenD
     )
   }, [onLoadMore, status])
 
-
-  // const itemWidth = useMemo(() => {
-  //   let itemWidth = Math.max(Math.trunc(width * 0.125), MAX_WIDTH)
-  //   // if (itemWidth < )
-  // }, [width])
-  // const computedItemWidth = useMemo(() => {
-  //   let w = width - GAP
-  //   let n = width / (MIN_WIDTH + GAP)
-  //   if (n > 10) n = 10
-  //   return Math.floor(w / n)
-  // }, [width])
-  // console.log(Math.trunc(width * 0.125), itemWidth)
-  // console.log(itemWidth, MIN_WIDTH, GAP, width)
-  const rowInfo = useMemo(() => {
-    let w = width - GAP
-    let n = width / (MIN_WIDTH + GAP)
-    if (n > 10) n = 10
-    let computedItemWidth = Math.floor(w / n)
-    const num = Math.max(Math.floor(width / computedItemWidth), 2)
-    return {
-      num,
-      width: (width - GAP) / num,
-    }
-  }, [width])
-  // console.log(rowNum)
-  const list = useMemo(() => {
-    const list = [...currentList]
-    let whiteItemNum = (list.length % rowInfo.num)
-    if (whiteItemNum > 0) whiteItemNum = rowInfo.num - whiteItemNum
-    for (let i = 0; i < whiteItemNum; i++) {
-      list.push({
-        id: `white__${i}`,
-        play_count: '',
-        author: '',
-        name: '',
-        img: '',
-        desc: '',
-        // @ts-expect-error
-        source: '',
-      })
-    }
-    return list
-  }, [currentList, rowInfo])
-  // console.log(listInfo.list.map((item) => item.id))
-
   return (
-    <View style={styles.container} onLayout={onLayout}>
-      {
-        width == 0
-          ? null
-          : (
-              <FlatList
-                key={String(rowInfo.num)}
-                ref={flatListRef}
-                style={styles.list}
-                columnWrapperStyle={{ justifyContent: 'space-evenly' }}
-                numColumns={rowInfo.num}
-                data={list}
-                maxToRenderPerBatch={4}
-                // updateCellsBatchingPeriod={80}
-                windowSize={8}
-                removeClippedSubviews={true}
-                // initialNumToRender={12}
-                renderItem={renderItem}
-                keyExtractor={getkey}
-                // getItemLayout={getItemLayout}
-                // onRefresh={onRefresh}
-                // refreshing={refreshing}
-                onEndReachedThreshold={0.6}
-                onEndReached={handleLoadMore}
-                refreshControl={refreshControl}
-                ListFooterComponent={footerComponent}
-              />
-            )
-      }
+    <View style={{ flex: 1, overflow: 'hidden' }}>
+      <FlatList
+        ref={flatListRef}
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingHorizontal: padH, paddingTop: 4, paddingBottom: 16 }}
+        data={currentList}
+        numColumns={1}
+        maxToRenderPerBatch={6}
+        windowSize={8}
+        removeClippedSubviews={true}
+        renderItem={renderItem}
+        keyExtractor={getkey}
+        onEndReachedThreshold={0.6}
+        onEndReached={handleLoadMore}
+        refreshControl={refreshControl}
+        ListFooterComponent={footerComponent}
+      />
     </View>
   )
 })
 
 type FooterLabel = 'list_loading' | 'list_end' | 'list_error' | null
-const Footer = ({ label, onLoadMore }: {
-  label: FooterLabel
-  onLoadMore: () => void
-}) => {
-  const theme = useTheme()
+const Footer = ({ label, onLoadMore }: { label: FooterLabel, onLoadMore: () => void }) => {
   const t = useI18n()
-  const handlePress = () => {
-    if (label != 'list_error') return
-    onLoadMore()
-  }
-  return (
-    label
-      ? (
-          <View>
-            <Text onPress={handlePress} style={styles.footer} color={theme['c-font-label']}>{t(label)}</Text>
-          </View>
-        )
-      : null
-  )
+  return label
+    ? (
+        <View>
+          <Text onPress={() => { if (label == 'list_error') onLoadMore() }} style={{ textAlign: 'center', padding: 14, fontSize: 13, lineHeight: 18 }} color={WEAR_COLORS.onSurfaceVariant}>{t(label)}</Text>
+        </View>
+      )
+    : null
 }
-
-
-const styles = createStyle({
-  container: {
-    flex: 1,
-    overflow: 'hidden',
-  },
-  list: {
-    flex: 1,
-    paddingLeft: 10,
-    paddingRight: 10,
-  },
-  footer: {
-    textAlign: 'center',
-    padding: 10,
-  },
-})

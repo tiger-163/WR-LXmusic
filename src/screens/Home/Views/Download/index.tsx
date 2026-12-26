@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { FlatList, TouchableOpacity, View } from 'react-native'
-import Text from '@/components/common/Text'
-import { useTheme } from '@/store/theme/hook'
+import { FlatList, View, useWindowDimensions } from 'react-native'
+import WearText from '@/components/wear/WearText'
 import { useI18n } from '@/lang'
 import { createStyle } from '@/utils/tools'
-import { scaleSizeH } from '@/utils/pixelRatio'
 import { useDownloadList } from '@/store/download/hook'
 import { clearCompletedTasks } from '@/store/download/action'
 import {
@@ -15,33 +13,24 @@ import {
   showTaskFilePath,
   consumePendingJumpId,
 } from '@/core/download'
-import { useWearM3Tokens } from '@/utils/wearM3'
+import { WearButton, WearCompactButton, WearListHeader } from '@/components/wear'
+import { WEAR_COLORS, WEAR_SHAPE } from '@/config/wearM3'
 
 type Tab = 'all' | 'running' | 'completed' | 'error'
-const ITEM_HEIGHT = scaleSizeH(64)
 
 const getQualityLabel = (q: string) => {
   if (q == 'flac24bit') return 'Hi-Res'
   return q.toUpperCase()
 }
 
-const ActionBtn = ({ label, onPress }: { label: string, onPress: () => void }) => {
-  const theme = useTheme()
-  const wear = useWearM3Tokens()
-  return (
-    <TouchableOpacity style={{
-      ...styles.actionBtn,
-      ...{ borderRadius: wear.pillRadius, minHeight: wear.touchTarget, backgroundColor: theme['c-primary-background'] },
-    }} onPress={onPress}>
-      <Text size={11} color={theme['c-primary-dark-100']}>{label}</Text>
-    </TouchableOpacity>
-  )
-}
+const ActionChip = ({ label, onPress }: { label: string, onPress: () => void }) => (
+  <WearCompactButton label={label} onPress={onPress} style={{ marginLeft: 4 }} />
+)
 
 export default () => {
   const t = useI18n()
-  const theme = useTheme()
-  const wear = useWearM3Tokens()
+  const { width: screenW } = useWindowDimensions()
+  const padH = Math.round(screenW * 0.052)
   const list = useDownloadList()
   const [tab, setTab] = useState<Tab>('all')
   const listRef = useRef<FlatList<LX.Download.ListItem>>(null)
@@ -63,7 +52,6 @@ export default () => {
     }
   }, [list, tab])
 
-  // 下载后跳转请求：切到全部并滚动定位到对应歌曲
   useEffect(() => {
     const doJump = (id: string) => {
       jumpIdRef.current = id
@@ -71,12 +59,10 @@ export default () => {
       const index = list.findIndex(item => item.id == id)
       if (index >= 0) requestAnimationFrame(() => listRef.current?.scrollToIndex({ index, animated: true, viewPosition: 0.4 }))
     }
-    const handleJump = (id: string) => doJump(id)
-    global.state_event.on('downloadJumpRequested', handleJump)
-    // 挂载时消费可能先于监听发出的跳转请求
+    global.state_event.on('downloadJumpRequested', doJump)
     const pending = consumePendingJumpId()
     if (pending) doJump(pending)
-    return () => { global.state_event.off('downloadJumpRequested', handleJump) }
+    return () => { global.state_event.off('downloadJumpRequested', doJump) }
   }, [list])
 
   const renderItem = useCallback(({ item }: { item: LX.Download.ListItem }) => {
@@ -84,57 +70,58 @@ export default () => {
     const isRunning = item.status == 'run' || item.status == 'waiting'
     return (
       <View style={{
-        ...styles.item,
-        height: Math.max(ITEM_HEIGHT, wear.touchTarget),
-        borderBottomColor: theme['c-border-background'],
-        ...{ borderRadius: wear.itemRadius, marginHorizontal: 4, marginVertical: 1, borderBottomWidth: 0, backgroundColor: theme['c-primary-background'] },
+        borderRadius: WEAR_SHAPE.large,
+        marginVertical: 2,
+        backgroundColor: WEAR_COLORS.surfaceContainer,
+        paddingLeft: 14,
+        paddingRight: 10,
+        paddingTop: 8,
+        paddingBottom: 6,
       }}>
-        <View style={styles.sn}><Text size={13} color={theme['c-300']}>{list.indexOf(item) + 1}</Text></View>
-        <View style={styles.info}>
-          <Text size={14} numberOfLines={1}>{item.metadata.musicInfo.name}</Text>
-          <Text size={11} color={theme['c-400']} numberOfLines={1}>
-            {item.metadata.musicInfo.singer} · {getQualityLabel(item.metadata.quality)}
-          </Text>
-          <Text size={10} color={isCompleted ? theme['c-primary-dark-100'] : (item.status == 'error' ? theme['c-600'] : theme['c-400'])} numberOfLines={1}>
+        <WearText variant="labelMedium" color={WEAR_COLORS.onSurface} numberOfLines={1}>{item.metadata.musicInfo.name}</WearText>
+        <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 2, justifyContent: 'space-between' }}>
+          <WearText variant="labelSmall" color={WEAR_COLORS.onSurfaceVariant} numberOfLines={1} style={{ flex: 1 }}>
+            {`${item.metadata.musicInfo.singer} · ${getQualityLabel(item.metadata.quality)}`}
+          </WearText>
+          <WearText variant="bodySmall" color={isCompleted ? WEAR_COLORS.primary : WEAR_COLORS.onSurfaceVariant} numberOfLines={1} style={{ marginLeft: 6 }}>
             {item.statusText}
-          </Text>
+          </WearText>
         </View>
-        <View style={styles.actions}>
-          { isCompleted
-            ? <View style={styles.actionBtn} />
-            : isRunning
-              ? <ActionBtn label={t('download_action_pause')} onPress={() => pauseTask(item.id)} />
+        <View style={{ flexDirection: 'row', justifyContent: 'flex-end', flexWrap: 'wrap', marginTop: 2 }}>
+          { !isCompleted
+            ? isRunning
+              ? <ActionChip label={t('download_action_pause')} onPress={() => pauseTask(item.id)} />
               : item.status == 'pause'
-                ? <ActionBtn label={t('download_action_resume')} onPress={() => resumeTask(item.id)} />
-                : <ActionBtn label={t('download_action_retry')} onPress={() => retryTask(item.id)} />
+                ? <ActionChip label={t('download_action_resume')} onPress={() => resumeTask(item.id)} />
+                : <ActionChip label={t('download_action_retry')} onPress={() => retryTask(item.id)} />
+            : null
           }
-          <ActionBtn label={t('download_action_path')} onPress={() => { void showTaskFilePath(item.id) }} />
-          <ActionBtn label={t('download_action_remove')} onPress={() => removeTask(item.id)} />
+          <ActionChip label={t('download_action_path')} onPress={() => { void showTaskFilePath(item.id) }} />
+          <ActionChip label={t('download_action_remove')} onPress={() => removeTask(item.id)} />
         </View>
       </View>
     )
-  }, [t, theme, list])
+  }, [t])
 
   return (
-    <View style={{ ...styles.container, backgroundColor: theme['c-content-background'] }}>
-      <View style={styles.header}>
-        <Text size={18} style={styles.title}>{t('download_page_title')}</Text>
-        <TouchableOpacity onPress={() => clearCompletedTasks()}>
-          <Text size={12} color={theme['c-400']}>{t('download_clear_completed')}</Text>
-        </TouchableOpacity>
+    <View style={{ ...styles.container, backgroundColor: WEAR_COLORS.background }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingRight: padH, paddingLeft: Math.max(0, padH - 8) }}>
+        <View style={{ flex: 1 }}>
+          <WearListHeader title={t('download_page_title')} marginLeft={8} />
+        </View>
+        <WearCompactButton label={t('download_clear_completed')} onPress={() => clearCompletedTasks()} />
       </View>
-      <View style={styles.tabBar}>
+      <View style={{ paddingHorizontal: padH, flexDirection: 'row', flexWrap: 'wrap', marginBottom: 4, justifyContent: 'space-between' }}>
         {tabs.map(tabItem => (
-          <TouchableOpacity
-            key={tabItem.id}
-            style={{
-              ...styles.tab,
-              borderBottomColor: tab == tabItem.id ? theme['c-primary-dark-100'] : 'transparent',
-              ...{ borderRadius: wear.pillRadius, marginHorizontal: 2, marginVertical: 4, borderBottomWidth: 0, backgroundColor: tab == tabItem.id ? theme['c-primary-background'] : 'transparent', minHeight: wear.touchTarget, justifyContent: 'center' },
-            }}
-            onPress={() => setTab(tabItem.id)}>
-            <Text size={13} color={tab == tabItem.id ? theme['c-primary-dark-100'] : theme['c-400']}>{tabItem.label}</Text>
-          </TouchableOpacity>
+          <View key={tabItem.id} style={{ width: '48.5%', marginBottom: 2 }}>
+            <WearButton
+              label={tabItem.label}
+              centered
+              variant={tab == tabItem.id ? 'tonal' : 'default'}
+              minHeight={44}
+              onPress={() => setTab(tabItem.id)}
+            />
+          </View>
         ))}
       </View>
       {
@@ -144,10 +131,10 @@ export default () => {
               data={filtered}
               keyExtractor={item => item.id}
               renderItem={renderItem}
-              getItemLayout={(_, index) => ({ length: ITEM_HEIGHT, offset: ITEM_HEIGHT * index, index })}
+              contentContainerStyle={{ paddingHorizontal: padH, paddingBottom: 16 }}
               onScrollToIndexFailed={info => { setTimeout(() => listRef.current?.scrollToIndex({ index: info.index, animated: true, viewPosition: 0.4 }), 100) }}
             />
-          : <View style={styles.empty}><Text size={20} color={theme['c-300']}>{t('download_empty')}</Text></View>
+          : <View style={styles.empty}><WearText variant="titleMedium" color={WEAR_COLORS.onSurfaceVariant}>{t('download_empty')}</WearText></View>
       }
     </View>
   )
@@ -155,34 +142,5 @@ export default () => {
 
 const styles = createStyle({
   container: { flex: 1 },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 15,
-    paddingVertical: 10,
-  },
-  title: { fontWeight: 'bold' },
-  tabBar: {
-    flexDirection: 'row',
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(0,0,0,0.05)',
-  },
-  tab: {
-    flex: 1,
-    alignItems: 'center',
-    paddingVertical: 9,
-    borderBottomWidth: 2,
-  },
-  item: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 12,
-    borderBottomWidth: 1,
-  },
-  sn: { width: 26, alignItems: 'center' },
-  info: { flex: 1, justifyContent: 'center' },
-  actions: { flexDirection: 'row', alignItems: 'center' },
-  actionBtn: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6, minWidth: 38 },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center' },
 })

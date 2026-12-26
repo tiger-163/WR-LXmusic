@@ -7,8 +7,6 @@ import { createStyle } from '@/utils/tools'
 import { useTheme } from '@/store/theme/hook'
 import { useSettingValue } from '@/store/setting/hook'
 import { AnimatedColorText } from '@/components/common/Text'
-import { setSpText } from '@/utils/pixelRatio'
-import { LYRIC_EXTRA_SCALE } from '@/config/uiScale'
 import playerState from '@/store/player/state'
 import { scrollTo } from '@/utils/scroll'
 import PlayLine, { type PlayLineType } from '../components/PlayLine'
@@ -67,8 +65,9 @@ const LrcLine = memo(({ line, lineNum, activeLine, onLayout }: LineProps) => {
   const theme = useTheme()
   const lrcFontSize = useSettingValue('playDetail.vertical.style.lrcFontSize')
   const textAlign = useSettingValue('playDetail.style.align')
-  const size = lrcFontSize / 10 * LYRIC_EXTRA_SCALE
-  const lineHeight = setSpText(size) * 1.3
+  // 官方 Wear 歌词字号：原生 sp（不经 1.65 倍 setSpText 放大），210 档位约 19sp
+  const nativeSize = Math.min(26, Math.max(11, lrcFontSize / 11))
+  const lineHeight = nativeSize * 1.35
 
   const colors = useMemo(() => {
     const active = activeLine == lineNum
@@ -92,18 +91,20 @@ const LrcLine = memo(({ line, lineNum, activeLine, onLayout }: LineProps) => {
   // https://stackoverflow.com/a/72822360
   return (
     <View style={styles.line} onLayout={handleLayout}>
-      <AnimatedColorText style={{
+      <AnimatedColorText allowFontScaling={false} style={{
         ...styles.lineText,
         textAlign,
+        fontSize: nativeSize,
         lineHeight,
-      }} textBreakStrategy="simple" color={colors[0]} opacity={colors[2]} size={size}>{line.text}</AnimatedColorText>
+      }} textBreakStrategy="simple" color={colors[0]} opacity={colors[2]} size={nativeSize}>{line.text}</AnimatedColorText>
       {
         line.extendedLyrics.map((lrc, index) => {
           return (<AnimatedColorText style={{
             ...styles.lineTranslationText,
             textAlign,
+            fontSize: nativeSize * 0.82,
             lineHeight: lineHeight * 0.8,
-          }} textBreakStrategy="simple" key={index} color={colors[1]} opacity={colors[2]} size={size * 0.8}>{lrc}</AnimatedColorText>)
+          }} textBreakStrategy="simple" key={index} color={colors[1]} opacity={colors[2]} size={nativeSize * 0.8}>{lrc}</AnimatedColorText>)
         })
       }
     </View>
@@ -335,8 +336,8 @@ export default () => {
 const styles = createStyle({
   container: {
     flex: 1,
-    paddingLeft: 20,
-    paddingRight: 20,
+    paddingLeft: 4,
+    paddingRight: 4,
     // backgroundColor: 'rgba(0,0,0,0.1)',
   },
   space: {

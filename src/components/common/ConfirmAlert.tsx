@@ -1,56 +1,11 @@
 import { forwardRef, useImperativeHandle, useRef } from 'react'
 import { View, ScrollView } from 'react-native'
 import Dialog, { type DialogType } from './Dialog'
-import Button from './Button'
 import { createStyle } from '@/utils/tools'
 import { useI18n } from '@/lang/index'
-import { useTheme } from '@/store/theme/hook'
 import Text from './Text'
-import { useWearM3Tokens } from '@/utils/wearM3'
-
-const styles = createStyle({
-  main: {
-    // flexGrow: 0,
-    flexShrink: 1,
-    marginTop: 15,
-    marginLeft: 5,
-    marginRight: 5,
-    marginBottom: 25,
-  },
-  content: {
-    flexGrow: 0,
-    paddingLeft: 10,
-    paddingRight: 10,
-  },
-  btns: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    paddingBottom: 15,
-    // paddingRight: 15,
-  },
-  btnsDirection: {
-    paddingLeft: 15,
-  },
-  btnsReversedDirection: {
-    paddingLeft: 15,
-    flexDirection: 'row-reverse',
-  },
-  btn: {
-    flex: 1,
-    paddingTop: 9,
-    paddingBottom: 9,
-    paddingLeft: 10,
-    paddingRight: 10,
-    alignItems: 'center',
-    borderRadius: 4,
-  },
-  btnDirection: {
-    marginRight: 15,
-  },
-  btnReversedDirection: {
-    marginLeft: 15,
-  },
-})
+import WearButton from '@/components/wear/WearButton'
+import { WEAR_COLORS, WEAR_SHAPE } from '@/config/wearM3'
 
 export interface ConfirmAlertProps {
   onCancel?: () => void
@@ -73,13 +28,12 @@ export interface ConfirmAlertType {
   setVisible: (visible: boolean) => void
 }
 
+// husk 定制：官方 Wear Alert Dialog —— 全屏黑底、标题与正文居中（长文左对齐），底部双按钮。
 export default forwardRef<ConfirmAlertType, ConfirmAlertProps>(({
   onHide,
   onCancel,
   onConfirm = () => {},
   keyHide,
-  bgHide,
-  closeBtn,
   title = '',
   text = '',
   cancelText = '',
@@ -89,10 +43,7 @@ export default forwardRef<ConfirmAlertType, ConfirmAlertProps>(({
   children,
   reverseBtn = false,
 }: ConfirmAlertProps, ref) => {
-  const theme = useTheme()
   const t = useI18n()
-  const wear = useWearM3Tokens()
-
   const dialogRef = useRef<DialogType>(null)
 
   useImperativeHandle(ref, () => ({
@@ -107,32 +58,64 @@ export default forwardRef<ConfirmAlertType, ConfirmAlertProps>(({
   }
 
   return (
-    <Dialog onHide={onHide} keyHide={keyHide} bgHide={bgHide} closeBtn={closeBtn} title={title} ref={dialogRef}>
-      <View style={styles.main}>
-        <ScrollView style={styles.content} keyboardShouldPersistTaps={'always'}>
-          {children ?? <Text>{text}</Text>}
+    <Dialog onHide={onHide} keyHide={keyHide} bgHide={false} closeBtn={false} title={title} ref={dialogRef}>
+      <View style={styles.body}>
+        <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps={'always'}>
+          {children
+            ? <View onStartShouldSetResponder={() => true}>{children}</View>
+            : (
+                <Text style={{ fontSize: 14, lineHeight: 20, textAlign: text.length > 40 ? 'left' : 'center' }} color={WEAR_COLORS.onSurfaceVariant}>
+                  {text}
+                </Text>
+              )}
         </ScrollView>
       </View>
-      <View style={{ ...styles.btns, ...(reverseBtn ? styles.btnsReversedDirection : styles.btnsDirection) }}>
-        <Button style={{
-          ...styles.btn,
-          ...(reverseBtn ? styles.btnReversedDirection : styles.btnDirection),
-          backgroundColor: theme['c-button-background'],
-          ...{ borderRadius: wear.pillRadius, minHeight: wear.touchTarget, justifyContent: 'center' },
-        }} onPress={handleCancel}>
-          <Text color={theme['c-button-font']}>{cancelText || t('cancel')}</Text>
-        </Button>
+      <View style={[styles.btns, reverseBtn ? { flexDirection: 'row-reverse' } : null]}>
+        <WearButton
+          label={cancelText || t('cancel')}
+          centered
+          variant="default"
+          minHeight={48}
+          onPress={handleCancel}
+          style={{ flex: 1, paddingHorizontal: 8 }}
+          textColor={WEAR_COLORS.onSurface}
+        />
         {showConfirm
-          ? <Button style={{
-              ...styles.btn,
-              ...(reverseBtn ? styles.btnReversedDirection : styles.btnDirection),
-              backgroundColor: theme['c-primary'],
-              ...{ borderRadius: wear.pillRadius, minHeight: wear.touchTarget, justifyContent: 'center' },
-            }} onPress={onConfirm} disabled={disabledConfirm}>
-              <Text color={theme['c-primary-light-100']}>{confirmText || t('confirm')}</Text>
-            </Button>
+          ? (
+              <WearButton
+                label={confirmText || t('confirm')}
+                centered
+                variant="primary"
+                disabled={disabledConfirm}
+                minHeight={48}
+                onPress={onConfirm}
+                style={{ flex: 1, paddingHorizontal: 8, borderRadius: WEAR_SHAPE.large }}
+              />
+            )
           : null}
       </View>
     </Dialog>
   )
+})
+
+const styles = createStyle({
+  body: {
+    flexShrink: 1,
+    marginTop: 6,
+    marginBottom: 18,
+  },
+  scroll: {
+    flexGrow: 0,
+    flexShrink: 1,
+  },
+  scrollContent: {
+    paddingHorizontal: 6,
+  },
+  btns: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    paddingBottom: 4,
+  },
 })

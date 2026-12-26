@@ -24,7 +24,7 @@ export default forwardRef<ActiveListNameType, ActiveListNameProps>(({ onShowBoun
 
   return (
     <TouchableOpacity onPress={onShowBound} style={styles.currentList}>
-      <Text numberOfLines={1} style={styles.currentListText} color={theme['c-button-font']}>{currentListName}</Text>
+      <Text numberOfLines={1} style={{ ...styles.currentListText, fontSize: 13, lineHeight: 18, marginLeft: 10 }} color={theme['c-button-font']}>{currentListName}</Text>
     </TouchableOpacity>
   )
 })

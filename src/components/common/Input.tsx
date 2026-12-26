@@ -3,7 +3,6 @@ import { TextInput, View, TouchableOpacity, StyleSheet, type TextInputProps } fr
 import { Icon } from '@/components/common/Icon'
 import { createStyle } from '@/utils/tools'
 import { useTheme } from '@/store/theme/hook'
-import { setSpText } from '@/utils/pixelRatio'
 import { useWearM3Tokens } from '@/utils/wearM3'
 
 const styles = createStyle({
@@ -36,9 +35,11 @@ const styles = createStyle({
     flexShrink: 0,
   },
   clearBtn: {
-    height: '70%',
-    paddingLeft: 5,
-    paddingRight: 5,
+    minHeight: 40,
+    minWidth: 28,
+    alignItems: 'center',
+    paddingLeft: 4,
+    paddingRight: 2,
     justifyContent: 'center',
     // backgroundColor: 'rgba(0,0,0,0.2)',
   },
@@ -114,7 +115,7 @@ export default forwardRef<InputType, InputProps>(({ onChangeText, onClearText, c
   return (
     <View style={{
       ...styles.content,
-      ...{ backgroundColor: theme['c-primary-input-background'], borderRadius: wear.pillRadius, paddingHorizontal: 8 },
+      ...{ backgroundColor: theme['c-primary-input-background'], borderRadius: wear.cardRadius, paddingHorizontal: 14 },
     }}>
       <TextInput
         autoCapitalize="none"
@@ -123,18 +124,19 @@ export default forwardRef<InputType, InputProps>(({ onChangeText, onClearText, c
         style={StyleSheet.compose({
           ...styles.input,
           color: theme['c-font'],
-          fontSize: setSpText(size),
+          fontSize: size,
+          lineHeight: 20,
           ...{ height: wear.touchTarget },
         }, style)}
-        placeholderTextColor={theme['c-primary-dark-100-alpha-600']}
-        selectionColor={theme['c-primary-light-100-alpha-300']}
+        placeholderTextColor={'#CAC4D0'}
+        selectionColor={'rgba(233, 221, 255, 0.4)'}
         ref={inputRef} {...props} />
       {/* <View style={styles.clearBtnContent}>
       <Animated.View style={{ ...styles.clearBtnContent, transform: [{ scale: scaleClearBtn }] }}> */}
         {clearBtn
           ? <View style={styles.clearBtnContent}>
               <TouchableOpacity style={styles.clearBtn} onPress={clearText}>
-                <Icon name="remove" color={theme['c-primary-dark-100-alpha-500']} size={11} />
+                <Icon name="remove" color="#CAC4D0" rawSize={18} />
               </TouchableOpacity>
             </View>
           : null

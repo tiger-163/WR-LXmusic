@@ -607,8 +607,14 @@
   "source_broken_disable": "Disable & switch",
   "source_broken_keep": "Keep & switch",
   "source_broken_disabled_tip": "Source \"{name}\" has been marked as invalid and the current custom source has been cleared. Please go to Settings → Source to select one.",
-  "theme_wear_m3": "Wear M3 Light",
+  "theme_wear_m3": "Wear Material 3",
   "theme_wear_m3_dark": "Wear M3 Dark",
   "player_cover": "Cover",
-  "player_lyric": "Lyrics"
+  "player_lyric": "Lyrics",
+  "wear_more": "More options",
+  "wear_add_to_playlist": "Add to playlist",
+  "wear_comments": "Comments",
+  "wear_timeout": "Sleep timer",
+  "wear_volume_settings": "Volume & playback",
+  "search_input_placeholder": "Search songs, playlists…"
 }

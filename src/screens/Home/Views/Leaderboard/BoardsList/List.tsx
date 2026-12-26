@@ -1,5 +1,5 @@
 import { forwardRef, useImperativeHandle, useState } from 'react'
-import { View, ScrollView } from 'react-native'
+import { View, ScrollView, useWindowDimensions } from 'react-native'
 
 import { createStyle } from '@/utils/tools'
 import { type Position } from './ListMenu'
@@ -16,6 +16,7 @@ export interface ListType {
 }
 
 export default forwardRef<ListType, ListProps>(({ onBoundChange, onShowMenu }, ref) => {
+  const { width: screenW } = useWindowDimensions()
   const [activeId, setActiveId] = useState('')
   const [longPressIndex, setLongPressIndex] = useState(-1)
   const [list, setList] = useState<BoardItem[]>([])
@@ -41,7 +42,7 @@ export default forwardRef<ListType, ListProps>(({ onBoundChange, onShowMenu }, r
   }
 
   return (
-    <ScrollView style={styles.scrollView} keyboardShouldPersistTaps={'always'}>
+    <ScrollView style={styles.scrollView} contentContainerStyle={{ paddingHorizontal: Math.round(screenW * 0.052), paddingVertical: 4 }} keyboardShouldPersistTaps={'always'}>
       <View>
         {
           list.map((item, index) => {

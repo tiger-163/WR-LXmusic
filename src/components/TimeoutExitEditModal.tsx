@@ -217,7 +217,7 @@ export default forwardRef<TimeoutExitEditModalType, TimeoutExitEditModalProps>((
             <Status />
             <View style={styles.inputContent}>
               <TimeInput ref={timeInputRef} />
-              <Text style={styles.inputLabel}>{t('timeout_exit_min')}</Text>
+              <Text style={{ ...styles.inputLabel, fontSize: 13, lineHeight: 18 }}>{t('timeout_exit_min')}</Text>
             </View>
             <Setting />
           </View>

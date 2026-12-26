@@ -58,13 +58,13 @@ export default forwardRef<ActiveListType, ActiveListProps>(({ onShowSearchBar, o
     })
   }, [])
 
-  return (
-    <TouchableOpacity onPress={showList} onLongPress={onScrollToTop} style={{ ...styles.currentList, opacity: visibleBar ? 1 : 0, borderBottomColor: theme['c-border-background'] }}>
-      <Icon style={styles.currentListIcon} color={theme['c-button-font']} name="chevron-right" size={12} />
+    return (
+    <TouchableOpacity onPress={showList} onLongPress={onScrollToTop} style={{ ...styles.currentList, opacity: visibleBar ? 1 : 0, borderBottomWidth: 0, borderRadius: 26, backgroundColor: '#332E3C', marginHorizontal: 14, marginTop: 4, marginBottom: 4, height: 48, paddingLeft: 6 }}>
+      <Icon style={{ ...styles.currentListIcon, paddingLeft: 8, paddingRight: 8 }} color={'#E9DDFF'} name="menu" rawSize={20} />
       { fetching ? <Loading color={theme['c-button-font']} style={styles.loading} /> : null }
-      <Text style={styles.currentListText} numberOfLines={1} color={theme['c-button-font']}>{currentListName}</Text>
+      <Text style={{ ...styles.currentListText, fontSize: 15, lineHeight: 18 }} numberOfLines={1} color={'#F6EDFF'}>{currentListName}</Text>
       <TouchableOpacity style={styles.currentListBtns} onPress={onShowSearchBar}>
-        <Icon color={theme['c-button-font']} name="search-2" />
+        <Icon color={'#E9DDFF'} name="search-2" rawSize={20} />
       </TouchableOpacity>
     </TouchableOpacity>
   )
@@ -98,7 +98,7 @@ const styles = createStyle({
     marginRight: 5,
   },
   currentListBtns: {
-    width: 46,
+    width: 48,
     justifyContent: 'center',
     alignItems: 'center',
     height: '100%',

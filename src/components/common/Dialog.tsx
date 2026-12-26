@@ -1,61 +1,12 @@
-import { useImperativeHandle, forwardRef, useMemo, useRef } from 'react'
-import { View, TouchableHighlight } from 'react-native'
+import { useImperativeHandle, forwardRef, useRef } from 'react'
+import { View, useWindowDimensions } from 'react-native'
 
 import Modal, { type ModalType } from './Modal'
-import { Icon } from '@/components/common/Icon'
 import { useKeyboard } from '@/utils/hooks'
-import { createStyle } from '@/utils/tools'
-import { useTheme } from '@/store/theme/hook'
-import Text from './Text'
-import { scaleSizeH } from '@/utils/pixelRatio'
-import { useWearM3Tokens } from '@/utils/wearM3'
-
-const HEADER_HEIGHT = 20
-const styles = createStyle({
-  centeredView: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  modalView: {
-    maxWidth: '90%',
-    minWidth: '60%',
-    maxHeight: '78%',
-    // backgroundColor: 'white',
-    borderRadius: 4,
-    // shadowColor: '#000',
-    // shadowOffset: {
-    //   width: 0,
-    //   height: 2,
-    // },
-    // shadowOpacity: 0.25,
-    // shadowRadius: 4,
-    elevation: 3,
-  },
-  header: {
-    flexGrow: 0,
-    flexShrink: 0,
-    flexDirection: 'row',
-    borderTopLeftRadius: 4,
-    borderTopRightRadius: 4,
-    height: HEADER_HEIGHT,
-  },
-  title: {
-    paddingLeft: 5,
-    paddingRight: 25,
-    lineHeight: HEADER_HEIGHT,
-  },
-  closeBtn: {
-    position: 'absolute',
-    right: 0,
-    borderTopRightRadius: 4,
-    flexGrow: 0,
-    flexShrink: 0,
-    height: HEADER_HEIGHT,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-})
+import WearText from '@/components/wear/WearText'
+import TimeText from '@/components/wear/TimeText'
+import { WearPageHeader, WearSwipeBack } from '@/components/wear/WearScaffold'
+import { WEAR_COLORS, WEAR_SIZE } from '@/config/wearM3'
 
 export interface DialogProps {
   onHide?: () => void
@@ -71,19 +22,19 @@ export interface DialogType {
   setVisible: (visible: boolean) => void
 }
 
+// husk 定制：官方 Wear 全屏 Dialog（纯黑不透明整屏覆盖，非手机居中浮窗卡片）。
+// 支持右滑关闭、返回键关闭、取消按钮关闭。
 export default forwardRef<DialogType, DialogProps>(({
   onHide,
   keyHide = true,
-  bgHide = true,
-  closeBtn = true,
   title = '',
+  closeBtn = false,
   children,
   height,
 }: DialogProps, ref) => {
-  const theme = useTheme()
   const { keyboardShown, keyboardHeight } = useKeyboard()
   const modalRef = useRef<ModalType>(null)
-  const wear = useWearM3Tokens()
+  const { width: screenW } = useWindowDimensions()
 
   useImperativeHandle(ref, () => ({
     setVisible(visible: boolean) {
@@ -91,24 +42,39 @@ export default forwardRef<DialogType, DialogProps>(({
     },
   }))
 
-  const closeBtnComponent = useMemo(() => {
-    return closeBtn
-      ? <TouchableHighlight style={{ ...styles.closeBtn, width: scaleSizeH(HEADER_HEIGHT) }} underlayColor={theme['c-primary-dark-200-alpha-600']} onPress={() => modalRef.current?.setVisible(false)}>
-          <Icon name="close" color={theme['c-primary-dark-500-alpha-500']} size={10} />
-        </TouchableHighlight>
-      : null
-  }, [closeBtn, theme])
+  const handleClose = () => {
+    if (keyHide) modalRef.current?.setVisible(false)
+  }
+
+  const padH = Math.round(screenW * WEAR_SIZE.screenMarginPct)
 
   return (
-    <Modal onHide={onHide} keyHide={keyHide} bgHide={bgHide} bgColor="rgba(50,50,50,.3)" ref={modalRef}>
-      <View style={{ ...styles.centeredView, paddingBottom: keyboardShown ? keyboardHeight : 0 }}>
-        <View style={{ ...styles.modalView, height, backgroundColor: theme['c-content-background'], ...{ borderRadius: wear.cardRadius } }} onStartShouldSetResponder={() => true}>
-          <View style={{ ...styles.header, backgroundColor: theme['c-primary-light-100-alpha-100'] }}>
-            <Text style={styles.title} size={13} color={theme['c-primary-light-1000']} numberOfLines={1}>{title}</Text>
-            {closeBtnComponent}
+    <Modal onHide={onHide} keyHide={keyHide} bgHide={false} bgColor={WEAR_COLORS.background} statusBarPadding={false} ref={modalRef}>
+      <View style={{ flex: 1, backgroundColor: WEAR_COLORS.background }} onStartShouldSetResponder={() => true}>
+        <WearSwipeBack onBack={handleClose} enabled={keyHide} style={{ backgroundColor: WEAR_COLORS.background }}>
+          <View style={{ paddingTop: 6, alignItems: 'center' }}>
+            <TimeText />
           </View>
-          {children}
-        </View>
+          {closeBtn
+            ? <WearPageHeader onBack={handleClose} />
+            : null}
+          {title
+            ? (
+                <View style={{ paddingHorizontal: padH + 6, paddingVertical: 10, alignItems: 'center' }}>
+                  <WearText variant="titleMedium" color={WEAR_COLORS.onSurface} numberOfLines={2} style={{ textAlign: 'center' }}>{title}</WearText>
+                </View>
+              )
+            : null}
+          <View style={{
+            flex: 1,
+            height,
+            justifyContent: 'center',
+            paddingHorizontal: padH,
+            paddingBottom: (keyboardShown ? keyboardHeight : 0) + 12,
+          }}>
+            {children}
+          </View>
+        </WearSwipeBack>
       </View>
     </Modal>
   )

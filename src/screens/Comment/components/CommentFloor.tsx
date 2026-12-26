@@ -16,7 +16,7 @@ import CommentText from './CommentText'
 const defaultUser = require('@/resources/images/defaultUser.jpg')
 
 const GAP = 12
-const avatarWidth = scaleSizeW(36)
+const avatarWidth = 36
 
 const CommentFloor = memo(({ comment, isLast }: {
   comment: Comment
@@ -51,7 +51,7 @@ const CommentFloor = memo(({ comment, isLast }: {
     if (comment.likedCount == null) return null
     return (
       <View style={styles.like}>
-        <Icon name="thumbs-up" style={{ color: theme['c-450'] }} size={12} />
+        <Icon name="thumbs-up" color={theme['c-450']} rawSize={12} />
         <Text style={styles.likedCount} size={12} color={ theme['c-450'] }>{comment.likedCount}</Text>
       </View>
     )
@@ -59,7 +59,7 @@ const CommentFloor = memo(({ comment, isLast }: {
   }, [])
 
   return (
-    <View style={{ ...styles.container, borderBottomColor: theme['c-list-header-border-bottom'], borderBottomWidth: isLast ? 0 : BorderWidths.normal, paddingBottom: isLast ? 0 : GAP }}>
+    <View style={{ ...styles.container, backgroundColor: theme['c-button-background'], borderBottomColor: theme['c-list-header-border-bottom'], borderBottomWidth: 0, paddingBottom: isLast ? 0 : GAP }}>
       <View style={styles.comment}>
         <View>
           <Image
@@ -103,10 +103,10 @@ const styles = createStyle({
   container: {
     flex: 1,
     // backgroundColor: 'rgba(0,0,0,0.1)',
-    marginTop: GAP,
-    paddingBottom: GAP,
-    borderBottomWidth: BorderWidths.normal,
-    borderStyle: 'dashed',
+    marginTop: 4,
+    marginBottom: 4,
+    padding: 10,
+    borderRadius: 26,
   },
   comment: {
     flex: 1,
@@ -156,7 +156,7 @@ const stylesRaw = StyleSheet.create({
   avatar: {
     height: avatarWidth,
     width: avatarWidth,
-    borderRadius: 4,
+    borderRadius: 18,
   },
 })
 

@@ -52,7 +52,7 @@ export default forwardRef<ListType, ListProps>(({ onTagChange }, ref) => {
 
 
   return (
-    <ScrollView style={{ flexShrink: 1, flexGrow: 0 }} keyboardShouldPersistTaps={'always'}>
+    <ScrollView style={{ flexShrink: 1, flexGrow: 1 }} contentContainerStyle={{ paddingHorizontal: 14, paddingBottom: 16 }} keyboardShouldPersistTaps={'always'}>
       <View style={styles.tagContainer} onStartShouldSetResponder={() => true}>
         {
           list.map((type, index) => (

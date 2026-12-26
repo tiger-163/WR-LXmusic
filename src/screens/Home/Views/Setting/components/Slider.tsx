@@ -20,9 +20,9 @@ export default memo(({ value, minimumValue, maximumValue, onSlidingStart, onSlid
       style={{ ...styles.slider, ...{ height: Math.max(40, wear.touchTarget) } }}
       minimumValue={minimumValue}
       maximumValue={maximumValue}
-      minimumTrackTintColor={theme['c-button-background-active']}
-      maximumTrackTintColor={theme['c-button-background']}
-      thumbTintColor={theme['c-primary-light-100']}
+      minimumTrackTintColor={'#E9DDFF'}
+      maximumTrackTintColor={'#494453'}
+      thumbTintColor={'#E9DDFF'}
       onSlidingStart={onSlidingStart}
       onSlidingComplete={onSlidingComplete}
       onValueChange={onValueChange}
@@ -39,6 +39,6 @@ const styles = createStyle({
     // width: '100%',
     maxWidth: 300,
     height: 40,
-    marginTop: -6,
+    marginTop: 0,
   },
 })

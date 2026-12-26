@@ -62,7 +62,7 @@ const styles = createStyle({
   input: {
     flex: 1,
     fontSize: 14,
-    borderRadius: 4,
+    borderRadius: 26,
     textAlign: 'center',
     height: '100%',
   },
