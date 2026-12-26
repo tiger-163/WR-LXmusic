@@ -26,8 +26,6 @@ if (process.versions == null) {
 
 global.lx = {
   fontSize: UI_FORCE_SCALE,
-  // husk 定制：界面风格（与设置 common.uiStyle 同步）
-  uiStyle: 'default',
   playerStatus: {
     isInitialized: false,
     isRegisteredService: false,

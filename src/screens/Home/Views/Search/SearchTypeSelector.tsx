@@ -8,7 +8,6 @@ import Text from '@/components/common/Text'
 import { useTheme } from '@/store/theme/hook'
 import { getSearchSetting } from '@/utils/data'
 import { BorderWidths } from '@/theme'
-import { useWearM3Tokens } from '@/utils/wearM3'
 
 const SEARCH_TYPE_LIST = [
   'music',
@@ -18,7 +17,6 @@ const SEARCH_TYPE_LIST = [
 export default () => {
   const t = useI18n()
   const theme = useTheme()
-  const wear = useWearM3Tokens()
   const [type, setType] = useState<SearchType>('music')
 
   useEffect(() => {
@@ -40,15 +38,8 @@ export default () => {
     <ScrollView style={styles.container} keyboardShouldPersistTaps={'always'} horizontal={true}>
       {
         list.map(t => (
-          <TouchableOpacity style={{
-            ...styles.button,
-            ...(wear.enabled ? { borderRadius: wear.pillRadius, marginHorizontal: 2, paddingLeft: 10, paddingRight: 10, backgroundColor: type == t.id ? theme['c-primary-background'] : 'transparent' } : null),
-          }} onPress={() => { handleTypeChange(t.id) }} key={t.id}>
-            <Text style={{
-              ...styles.buttonText,
-              borderBottomColor: type == t.id ? theme['c-primary-background-active'] : 'transparent',
-              ...(wear.enabled ? { borderBottomWidth: 0 } : null),
-            }} color={type == t.id ? theme['c-primary-font-active'] : theme['c-font']}>{t.label}</Text>
+          <TouchableOpacity style={styles.button} onPress={() => { handleTypeChange(t.id) }} key={t.id}>
+            <Text style={{ ...styles.buttonText, borderBottomColor: type == t.id ? theme['c-primary-background-active'] : 'transparent' }} color={type == t.id ? theme['c-primary-font-active'] : theme['c-font']}>{t.label}</Text>
           </TouchableOpacity>
         ))
       }

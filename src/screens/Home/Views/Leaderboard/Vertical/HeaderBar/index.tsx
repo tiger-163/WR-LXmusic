@@ -11,7 +11,6 @@ import SourceSelector, {
 } from './SourceSelector'
 import { useTheme } from '@/store/theme/hook'
 // import { BorderWidths } from '@/theme'
-import { useWearM3Tokens } from '@/utils/wearM3'
 import ActiveListName, { type ActiveListNameType } from './ActiveListName'
 import { BorderWidths } from '@/theme'
 
@@ -29,7 +28,6 @@ export default forwardRef<HeaderBarType, HeaderBarProps>(({ onShowBound, onSourc
   const activeListNameRef = useRef<ActiveListNameType>(null)
   const sourceSelectorRef = useRef<SourceSelectorType>(null)
   const theme = useTheme()
-  const wear = useWearM3Tokens()
 
   useImperativeHandle(ref, () => ({
     setBound(source, id, name) {
@@ -40,18 +38,7 @@ export default forwardRef<HeaderBarType, HeaderBarProps>(({ onShowBound, onSourc
 
 
   return (
-    <View style={{
-      ...styles.currentList,
-      borderBottomColor: theme['c-border-background'],
-      ...(wear.enabled ? {
-        height: wear.touchTarget + 10,
-        borderBottomWidth: 0,
-        borderRadius: wear.pillRadius,
-        backgroundColor: theme['c-primary-background'],
-        marginHorizontal: 4,
-        alignItems: 'center',
-      } : null),
-    }}>
+    <View style={{ ...styles.currentList, borderBottomColor: theme['c-border-background'] }}>
       <SourceSelector ref={sourceSelectorRef} onSourceChange={onSourceChange} />
       <ActiveListName ref={activeListNameRef} onShowBound={onShowBound} />
     </View>

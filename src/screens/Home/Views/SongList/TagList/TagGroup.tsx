@@ -5,7 +5,6 @@ import { type TagInfoItem } from '@/store/songlist/state'
 import { useTheme } from '@/store/theme/hook'
 import { createStyle } from '@/utils/tools'
 import Text from '@/components/common/Text'
-import { useWearM3Tokens } from '@/utils/wearM3'
 
 export interface TagGroupProps {
   name: string
@@ -16,10 +15,6 @@ export interface TagGroupProps {
 
 export default ({ name, list, onTagChange, activeId }: TagGroupProps) => {
   const theme = useTheme()
-  const wear = useWearM3Tokens()
-  const tagButton = wear.enabled
-    ? { ...styles.tagButton, borderRadius: wear.pillRadius, marginRight: 8, marginBottom: 8, minHeight: wear.touchTarget, justifyContent: 'center' as const, paddingLeft: 4, paddingRight: 4 }
-    : styles.tagButton
   return (
     <View>
       {
@@ -31,13 +26,13 @@ export default ({ name, list, onTagChange, activeId }: TagGroupProps) => {
         {list.map(item => (
           activeId == item.id
             ? (
-                <View style={{ ...tagButton, backgroundColor: wear.enabled ? theme['c-primary'] : theme['c-button-background'] }} key={item.id}>
-                  <Text style={styles.tagButtonText} color={wear.enabled ? theme['c-primary-light-100'] : theme['c-primary-font-active']}>{item.name}</Text>
+                <View style={{ ...styles.tagButton, backgroundColor: theme['c-button-background'] }} key={item.id}>
+                  <Text style={styles.tagButtonText} color={theme['c-primary-font-active']}>{item.name}</Text>
                 </View>
               )
             : (
                 <Button
-                  style={{ ...tagButton, backgroundColor: theme['c-button-background'] }}
+                  style={{ ...styles.tagButton, backgroundColor: theme['c-button-background'] }}
                   key={item.id}
                   onPress={() => { onTagChange(item.name, item.id) }}
                 >

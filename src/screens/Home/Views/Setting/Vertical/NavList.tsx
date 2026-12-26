@@ -7,7 +7,6 @@ import Text from '@/components/common/Text'
 import { SETTING_SCREENS, type SettingScreenIds } from '../Main'
 import { useI18n } from '@/lang'
 import { BorderRadius, BorderWidths } from '@/theme'
-import { useWearM3Tokens } from '@/utils/wearM3'
 
 
 const ListItem = memo(({ id, activeId, onPress }: {
@@ -17,7 +16,6 @@ const ListItem = memo(({ id, activeId, onPress }: {
 }) => {
   const theme = useTheme()
   const t = useI18n()
-  const wear = useWearM3Tokens()
 
   const active = activeId == id
 
@@ -26,11 +24,7 @@ const ListItem = memo(({ id, activeId, onPress }: {
   }
 
   return (
-    <View style={{
-      ...styles.listItem,
-      backgroundColor: active ? theme['c-primary-background-active'] : 'transparent',
-      ...(wear.enabled ? { borderRadius: wear.pillRadius, height: Math.max(styles.listItem.height, wear.touchTarget), paddingLeft: 12, paddingRight: 12 } : null),
-    }}>
+    <View style={{ ...styles.listItem, backgroundColor: active ? theme['c-primary-background-active'] : 'transparent' }}>
       <TouchableOpacity style={styles.listName} onPress={handlePress}>
         <Text numberOfLines={1} color={active ? theme['c-primary-font'] : theme['c-font']}>{t(`setting_${id}`)}</Text>
       </TouchableOpacity>
@@ -49,7 +43,6 @@ export default ({ onChangeId }: {
 }) => {
   const [activeId, setActiveId] = useState(global.lx.settingActiveId)
   const theme = useTheme()
-  const wear = useWearM3Tokens()
 
   const handleChangeId = useCallback((id: SettingScreenIds) => {
     onChangeId(id)
@@ -59,11 +52,7 @@ export default ({ onChangeId }: {
   }, [])
 
   return (
-    <ScrollView horizontal style={{
-      ...styles.container,
-      borderBottomColor: theme['c-border-background'],
-      ...(wear.enabled ? { height: wear.touchTarget + 20, borderBottomWidth: 0, opacity: 1 } : null),
-    }} contentContainerStyle={{ ...styles.contentContainer, ...(wear.enabled ? { alignItems: 'center' } : null) }} keyboardShouldPersistTaps={'always'}>
+    <ScrollView horizontal style={{ ...styles.container, borderBottomColor: theme['c-border-background'] }} contentContainerStyle={styles.contentContainer} keyboardShouldPersistTaps={'always'}>
       {
         SETTING_SCREENS.map(id => <ListItem key={id} id={id} activeId={activeId} onPress={handleChangeId} />)
       }

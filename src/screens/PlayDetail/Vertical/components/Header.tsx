@@ -14,7 +14,6 @@ import SettingPopup, { type SettingPopupType } from '../../components/SettingPop
 import { useStatusbarHeight } from '@/store/common/hook'
 import Btn from './Btn'
 import TimeoutExitBtn from './TimeoutExitBtn'
-import { useWearM3Tokens } from '@/utils/wearM3'
 
 export const HEADER_HEIGHT = scaleSizeH(_HEADER_HEIGHT)
 
@@ -35,7 +34,6 @@ const Title = () => {
 export default memo(() => {
   const popupRef = useRef<SettingPopupType>(null)
   const statusBarHeight = useStatusbarHeight()
-  const wear = useWearM3Tokens()
 
   const back = () => {
     void pop(commonState.componentIds.playDetail!)
@@ -45,11 +43,7 @@ export default memo(() => {
   }
 
   return (
-    <View style={{
-      height: HEADER_HEIGHT + statusBarHeight,
-      paddingTop: statusBarHeight,
-      ...(wear.enabled ? { paddingHorizontal: wear.gap } : null),
-    }} nativeID={NAV_SHEAR_NATIVE_IDS.playDetail_header}>
+    <View style={{ height: HEADER_HEIGHT + statusBarHeight, paddingTop: statusBarHeight }} nativeID={NAV_SHEAR_NATIVE_IDS.playDetail_header}>
       <StatusBar />
       <View style={styles.container}>
         <Btn icon="chevron-left" onPress={back} />

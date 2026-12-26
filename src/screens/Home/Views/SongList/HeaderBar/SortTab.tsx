@@ -6,7 +6,6 @@ import { useTheme } from '@/store/theme/hook'
 import Text from '@/components/common/Text'
 import { createStyle } from '@/utils/tools'
 import { BorderWidths } from '@/theme'
-import { useWearM3Tokens } from '@/utils/wearM3'
 
 export interface SortTabProps {
   onSortChange: (id: string) => void
@@ -22,7 +21,6 @@ export default forwardRef<SortTabType, SortTabProps>(({ onSortChange }, ref) => 
   const [activeId, setActiveId] = useState<SortInfo['id']>('')
   const t = useI18n()
   const theme = useTheme()
-  const wear = useWearM3Tokens()
   const scrollViewRef = useRef<ScrollView>(null)
 
   useImperativeHandle(ref, () => ({
@@ -46,15 +44,8 @@ export default forwardRef<SortTabType, SortTabProps>(({ onSortChange }, ref) => 
     <ScrollView ref={scrollViewRef} style={styles.container} keyboardShouldPersistTaps={'always'} horizontal>
       {
         sorts.map(s => (
-          <TouchableOpacity style={{
-            ...styles.button,
-            ...(wear.enabled ? { borderRadius: wear.pillRadius, backgroundColor: activeId == s.id ? theme['c-primary-background'] : 'transparent', paddingLeft: 10, paddingRight: 10, marginHorizontal: 1 } : null),
-          }} onPress={() => { handleSortChange(s.id) }} key={s.id}>
-            <Text style={{
-              ...styles.buttonText,
-              borderBottomColor: activeId == s.id ? theme['c-primary-background-active'] : 'transparent',
-              ...(wear.enabled ? { borderBottomWidth: 0 } : null),
-            }} color={activeId == s.id ? theme['c-primary-font-active'] : theme['c-font']}>{s.label}</Text>
+          <TouchableOpacity style={styles.button} onPress={() => { handleSortChange(s.id) }} key={s.id}>
+            <Text style={{ ...styles.buttonText, borderBottomColor: activeId == s.id ? theme['c-primary-background-active'] : 'transparent' }} color={activeId == s.id ? theme['c-primary-font-active'] : theme['c-font']}>{s.label}</Text>
           </TouchableOpacity>
         ))
       }

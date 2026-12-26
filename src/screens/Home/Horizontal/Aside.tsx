@@ -10,7 +10,6 @@ import type { InitState } from '@/store/common/state'
 import { exitApp, setNavActiveId } from '@/core/common'
 import { BorderWidths } from '@/theme'
 import { useSettingValue } from '@/store/setting/hook'
-import { useWearM3Tokens } from '@/utils/wearM3'
 
 const NAV_WIDTH = 68
 
@@ -87,19 +86,15 @@ const MenuItem = ({ id, icon, onPress }: {
   // const t = useI18n()
   const activeId = useNavActiveId()
   const theme = useTheme()
-  const wear = useWearM3Tokens()
-  const itemStyle = wear.enabled
-    ? { ...styles.menuItem, borderRadius: wear.pillRadius, marginHorizontal: 4, paddingTop: 8, paddingBottom: 8, minHeight: wear.touchTarget, backgroundColor: activeId == id ? theme['c-primary-background'] : 'transparent' }
-    : styles.menuItem
 
   return activeId == id
-    ? <View style={itemStyle}>
+    ? <View style={styles.menuItem}>
         <View style={styles.iconContent}>
           <Icon name={icon} size={20} color={theme['c-primary-font-active']} />
         </View>
         {/* <Text style={styles.text} size={14} color={theme['c-primary-font']}>{t(id)}</Text> */}
       </View>
-    : <TouchableOpacity style={itemStyle} onPress={() => { onPress(id) }}>
+    : <TouchableOpacity style={styles.menuItem} onPress={() => { onPress(id) }}>
         <View style={styles.iconContent}>
           <Icon name={icon} size={20} color={theme['c-font-label']} />
         </View>

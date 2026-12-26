@@ -6,7 +6,6 @@ import { Icon } from '@/components/common/Icon'
 import { useTheme } from '@/store/theme/hook'
 import { useActiveListId, useListFetching, useMyList } from '@/store/list/hook'
 import { createStyle } from '@/utils/tools'
-import { useWearM3Tokens } from '@/utils/wearM3'
 import { LIST_SCROLL_POSITION_KEY } from '@/config/constant'
 import { getListPosition, saveListPosition } from '@/utils/data'
 import { setActiveList } from '@/core/list'
@@ -27,7 +26,6 @@ const ListItem = memo(({ item, index, activeId, onPress, onShowMenu }: {
   onShowMenu: (item: LX.List.MyListInfo, index: number, position: { x: number, y: number, w: number, h: number }) => void
 }) => {
   const theme = useTheme()
-  const wear = useWearM3Tokens()
   const moreButtonRef = useRef<TouchableOpacity>(null)
   const fetching = useListFetching(item.id)
 
@@ -47,11 +45,7 @@ const ListItem = memo(({ item, index, activeId, onPress, onShowMenu }: {
   }
 
   return (
-    <View style={{
-      ...styles.listItem,
-      height: wear.enabled ? Math.max(ITEM_HEIGHT, wear.touchTarget) : ITEM_HEIGHT,
-      ...(wear.enabled ? { borderRadius: wear.itemRadius, marginVertical: 2, paddingLeft: 8, backgroundColor: active ? theme['c-primary-background'] : 'transparent' } : null),
-    }}>
+    <View style={{ ...styles.listItem, height: ITEM_HEIGHT }}>
       {
         active
           ? <Icon style={styles.listActiveIcon} name="chevron-right" size={12} color={theme['c-primary-font']} />
@@ -117,12 +111,9 @@ export default ({ onShowMenu }: {
     />
   )
   const getkey: FlatListType['keyExtractor'] = item => item.id
-  const wear = useWearM3Tokens()
-  const getItemLayout: FlatListType['getItemLayout'] | undefined = wear.enabled
-    ? undefined
-    : (data, index) => {
-        return { length: ITEM_HEIGHT, offset: ITEM_HEIGHT * index, index }
-      }
+  const getItemLayout: FlatListType['getItemLayout'] = (data, index) => {
+    return { length: ITEM_HEIGHT, offset: ITEM_HEIGHT * index, index }
+  }
 
   return (
     <FlatList

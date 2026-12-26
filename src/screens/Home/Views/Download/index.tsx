@@ -15,7 +15,6 @@ import {
   showTaskFilePath,
   consumePendingJumpId,
 } from '@/core/download'
-import { useWearM3Tokens } from '@/utils/wearM3'
 
 type Tab = 'all' | 'running' | 'completed' | 'error'
 const ITEM_HEIGHT = scaleSizeH(64)
@@ -27,12 +26,8 @@ const getQualityLabel = (q: string) => {
 
 const ActionBtn = ({ label, onPress }: { label: string, onPress: () => void }) => {
   const theme = useTheme()
-  const wear = useWearM3Tokens()
   return (
-    <TouchableOpacity style={{
-      ...styles.actionBtn,
-      ...(wear.enabled ? { borderRadius: wear.pillRadius, minHeight: wear.touchTarget, backgroundColor: theme['c-primary-background'] } : null),
-    }} onPress={onPress}>
+    <TouchableOpacity style={styles.actionBtn} onPress={onPress}>
       <Text size={11} color={theme['c-primary-dark-100']}>{label}</Text>
     </TouchableOpacity>
   )
@@ -41,7 +36,6 @@ const ActionBtn = ({ label, onPress }: { label: string, onPress: () => void }) =
 export default () => {
   const t = useI18n()
   const theme = useTheme()
-  const wear = useWearM3Tokens()
   const list = useDownloadList()
   const [tab, setTab] = useState<Tab>('all')
   const listRef = useRef<FlatList<LX.Download.ListItem>>(null)
@@ -83,12 +77,7 @@ export default () => {
     const isCompleted = item.isComplate
     const isRunning = item.status == 'run' || item.status == 'waiting'
     return (
-      <View style={{
-        ...styles.item,
-        height: wear.enabled ? Math.max(ITEM_HEIGHT, wear.touchTarget) : ITEM_HEIGHT,
-        borderBottomColor: theme['c-border-background'],
-        ...(wear.enabled ? { borderRadius: wear.itemRadius, marginHorizontal: 4, marginVertical: 1, borderBottomWidth: 0, backgroundColor: theme['c-primary-background'] } : null),
-      }}>
+      <View style={{ ...styles.item, height: ITEM_HEIGHT, borderBottomColor: theme['c-border-background'] }}>
         <View style={styles.sn}><Text size={13} color={theme['c-300']}>{list.indexOf(item) + 1}</Text></View>
         <View style={styles.info}>
           <Text size={14} numberOfLines={1}>{item.metadata.musicInfo.name}</Text>
@@ -127,11 +116,7 @@ export default () => {
         {tabs.map(tabItem => (
           <TouchableOpacity
             key={tabItem.id}
-            style={{
-              ...styles.tab,
-              borderBottomColor: tab == tabItem.id ? theme['c-primary-dark-100'] : 'transparent',
-              ...(wear.enabled ? { borderRadius: wear.pillRadius, marginHorizontal: 2, marginVertical: 4, borderBottomWidth: 0, backgroundColor: tab == tabItem.id ? theme['c-primary-background'] : 'transparent', minHeight: wear.touchTarget, justifyContent: 'center' } : null),
-            }}
+            style={{ ...styles.tab, borderBottomColor: tab == tabItem.id ? theme['c-primary-dark-100'] : 'transparent' }}
             onPress={() => setTab(tabItem.id)}>
             <Text size={13} color={tab == tabItem.id ? theme['c-primary-dark-100'] : theme['c-400']}>{tabItem.label}</Text>
           </TouchableOpacity>

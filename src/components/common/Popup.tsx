@@ -8,7 +8,6 @@ import { createStyle } from '@/utils/tools'
 import { useTheme } from '@/store/theme/hook'
 import Text from './Text'
 import { useStatusbarHeight } from '@/store/common/hook'
-import { useWearM3Tokens } from '@/utils/wearM3'
 
 const styles = createStyle({
   centeredView: {
@@ -74,7 +73,6 @@ export default forwardRef<PopupType, PopupProps>(({
   const theme = useTheme()
   const { keyboardShown, keyboardHeight } = useKeyboard()
   const statusBarHeight = useStatusbarHeight()
-  const wear = useWearM3Tokens()
 
   const modalRef = useRef<ModalType>(null)
 
@@ -189,18 +187,10 @@ export default forwardRef<PopupType, PopupProps>(({
     }
   }, [position, statusBarHeight])
 
-  const wearModalStyle = wear.enabled
-    ? {
-        ...modalViewStyle,
-        ...(position == 'center' ? { borderRadius: wear.cardRadius } : null),
-        ...(position == 'bottom' ? { borderTopLeftRadius: wear.cardRadius, borderTopRightRadius: wear.cardRadius } : null),
-      }
-    : modalViewStyle
-
   return (
     <Modal onHide={onHide} keyHide={keyHide} bgHide={bgHide} bgColor="rgba(50,50,50,.2)" ref={modalRef}>
       <View style={{ ...styles.centeredView, ...centeredViewStyle, paddingBottom: keyboardShown ? keyboardHeight : 0 }}>
-        <View style={{ ...styles.modalView, ...wearModalStyle, backgroundColor: theme['c-content-background'] }} onStartShouldSetResponder={() => true}>
+        <View style={{ ...styles.modalView, ...modalViewStyle, backgroundColor: theme['c-content-background'] }} onStartShouldSetResponder={() => true}>
           <View style={styles.header}>
             <Text size={13} style={styles.title} numberOfLines={1}>{title}</Text>
             {closeBtnComponent}

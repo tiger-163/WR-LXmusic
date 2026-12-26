@@ -4,7 +4,6 @@ import { memo } from 'react'
 import Slider, { type SliderProps } from '@react-native-community/slider'
 import { useTheme } from '@/store/theme/hook'
 import { createStyle } from '@/utils/tools'
-import { useWearM3Tokens } from '@/utils/wearM3'
 
 export type {
   SliderProps,
@@ -12,12 +11,11 @@ export type {
 
 export default memo(({ value, minimumValue, maximumValue, onSlidingStart, onSlidingComplete, onValueChange, step }: SliderProps) => {
   const theme = useTheme()
-  const wear = useWearM3Tokens()
 
   return (
     <Slider
       value={value}
-      style={{ ...styles.slider, ...(wear.enabled ? { height: Math.max(40, wear.touchTarget) } : null) }}
+      style={styles.slider}
       minimumValue={minimumValue}
       maximumValue={maximumValue}
       minimumTrackTintColor={theme['c-button-background-active']}

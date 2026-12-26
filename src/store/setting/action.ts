@@ -27,10 +27,6 @@ export default {
       result.updatedSetting[key] = value
     }
     state.setting = result.setting
-    // husk 定制：同步界面风格到全局，供样式层/布局层快速读取
-    if (global.lx.uiStyle != result.setting['common.uiStyle']) {
-      global.lx.uiStyle = result.setting['common.uiStyle']
-    }
     global.state_event.configUpdated(result.updatedSettingKeys, result.updatedSetting)
   },
 }

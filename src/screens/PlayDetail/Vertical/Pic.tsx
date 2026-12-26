@@ -10,14 +10,12 @@ import { HEADER_HEIGHT } from './components/Header'
 import Image from '@/components/common/Image'
 import { useStatusbarHeight } from '@/store/common/hook'
 import commonState from '@/store/common/state'
-import { useWearM3Tokens } from '@/utils/wearM3'
 
 
 export default ({ componentId }: { componentId: string }) => {
   const musicInfo = usePlayerMusicInfo()
   const { width: winWidth, height: winHeight } = useWindowSize()
   const statusBarHeight = useStatusbarHeight()
-  const wear = useWearM3Tokens()
 
   const [animated, setAnimated] = useState(!!commonState.componentIds.playDetail)
   const [pic, setPic] = useState(musicInfo.pic)
@@ -35,9 +33,9 @@ export default ({ componentId }: { componentId: string }) => {
     return {
       width: imgWidth,
       height: imgWidth,
-      borderRadius: wear.enabled ? Math.min(wear.cardRadius, imgWidth * 0.5) : 2,
+      borderRadius: 2,
     }
-  }, [statusBarHeight, winHeight, winWidth, wear.enabled, wear.cardRadius])
+  }, [statusBarHeight, winHeight, winWidth])
 
   return (
     <View style={styles.container}>

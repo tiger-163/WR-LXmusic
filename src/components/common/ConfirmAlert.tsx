@@ -6,7 +6,6 @@ import { createStyle } from '@/utils/tools'
 import { useI18n } from '@/lang/index'
 import { useTheme } from '@/store/theme/hook'
 import Text from './Text'
-import { useWearM3Tokens } from '@/utils/wearM3'
 
 const styles = createStyle({
   main: {
@@ -91,7 +90,6 @@ export default forwardRef<ConfirmAlertType, ConfirmAlertProps>(({
 }: ConfirmAlertProps, ref) => {
   const theme = useTheme()
   const t = useI18n()
-  const wear = useWearM3Tokens()
 
   const dialogRef = useRef<DialogType>(null)
 
@@ -114,22 +112,12 @@ export default forwardRef<ConfirmAlertType, ConfirmAlertProps>(({
         </ScrollView>
       </View>
       <View style={{ ...styles.btns, ...(reverseBtn ? styles.btnsReversedDirection : styles.btnsDirection) }}>
-        <Button style={{
-          ...styles.btn,
-          ...(reverseBtn ? styles.btnReversedDirection : styles.btnDirection),
-          backgroundColor: theme['c-button-background'],
-          ...(wear.enabled ? { borderRadius: wear.pillRadius, minHeight: wear.touchTarget, justifyContent: 'center' } : null),
-        }} onPress={handleCancel}>
+        <Button style={{ ...styles.btn, ...(reverseBtn ? styles.btnReversedDirection : styles.btnDirection), backgroundColor: theme['c-button-background'] }} onPress={handleCancel}>
           <Text color={theme['c-button-font']}>{cancelText || t('cancel')}</Text>
         </Button>
         {showConfirm
-          ? <Button style={{
-              ...styles.btn,
-              ...(reverseBtn ? styles.btnReversedDirection : styles.btnDirection),
-              backgroundColor: wear.enabled ? theme['c-primary'] : theme['c-button-background'],
-              ...(wear.enabled ? { borderRadius: wear.pillRadius, minHeight: wear.touchTarget, justifyContent: 'center' } : null),
-            }} onPress={onConfirm} disabled={disabledConfirm}>
-              <Text color={wear.enabled ? theme['c-primary-light-100'] : theme['c-button-font']}>{confirmText || t('confirm')}</Text>
+          ? <Button style={{ ...styles.btn, ...(reverseBtn ? styles.btnReversedDirection : styles.btnDirection), backgroundColor: theme['c-button-background'] }} onPress={onConfirm} disabled={disabledConfirm}>
+              <Text color={theme['c-button-font']}>{confirmText || t('confirm')}</Text>
             </Button>
           : null}
       </View>

@@ -3,7 +3,6 @@ import { memo } from 'react'
 import Slider, { type SliderProps as _SliderProps } from '@react-native-community/slider'
 import { createStyle } from '@/utils/tools'
 import { useTheme } from '@/store/theme/hook'
-import { useWearM3Tokens } from '@/utils/wearM3'
 
 export type SliderProps = Pick<_SliderProps,
 'value'
@@ -17,7 +16,6 @@ export type SliderProps = Pick<_SliderProps,
 
 export default memo(({ value, minimumValue, maximumValue, onSlidingStart, onSlidingComplete, onValueChange, step }: SliderProps) => {
   const theme = useTheme()
-  const wear = useWearM3Tokens()
 
   const handleValueChange = (value: number) => {
     // 修复当value小于等于minimumValue时，首次调用会传入0的问题
@@ -27,7 +25,7 @@ export default memo(({ value, minimumValue, maximumValue, onSlidingStart, onSlid
   return (
     <Slider
       value={value}
-      style={{ ...styles.slider, ...(wear.enabled ? { height: Math.max(40, wear.touchTarget) } : null) }}
+      style={styles.slider}
       minimumValue={minimumValue}
       maximumValue={maximumValue}
       minimumTrackTintColor={theme['c-primary-alpha-500']}

@@ -12,12 +12,10 @@ import songlistState from '@/store/songlist/state'
 import { useI18n } from '@/lang'
 import { useListInfo } from './state'
 // import { NAV_SHEAR_NATIVE_IDS } from '@/config/constant'
-import { useWearM3Tokens } from '@/utils/wearM3'
 
 export default memo(() => {
   const theme = useTheme()
   const t = useI18n()
-  const wear = useWearM3Tokens()
   const info = useListInfo()
 
   const back = () => {
@@ -35,23 +33,14 @@ export default memo(() => {
   }
 
   return (
-    <View style={{ ...styles.container, ...(wear.enabled ? { gap: wear.gap, paddingHorizontal: wear.gap, paddingVertical: wear.gap } : null) }}>
-      <Button onPress={handleCollection} style={{
-        ...styles.controlBtn,
-        ...(wear.enabled ? { borderRadius: wear.pillRadius, backgroundColor: theme['c-primary-background'], minHeight: wear.touchTarget, flexDirection: 'row', alignItems: 'center', paddingTop: 6, paddingBottom: 6 } : null),
-      }}>
+    <View style={styles.container}>
+      <Button onPress={handleCollection} style={styles.controlBtn}>
         <Text style={{ ...styles.controlBtnText, color: theme['c-button-font'] }}>{t('collect_songlist')}</Text>
       </Button>
-      <Button onPress={handlePlayAll} style={{
-        ...styles.controlBtn,
-        ...(wear.enabled ? { borderRadius: wear.pillRadius, backgroundColor: theme['c-primary'], minHeight: wear.touchTarget, flexDirection: 'row', alignItems: 'center', paddingTop: 6, paddingBottom: 6 } : null),
-      }}>
-        <Text style={{ ...styles.controlBtnText, color: wear.enabled ? theme['c-primary-light-100'] : theme['c-button-font'] }}>{t('play_all')}</Text>
+      <Button onPress={handlePlayAll} style={styles.controlBtn}>
+        <Text style={{ ...styles.controlBtnText, color: theme['c-button-font'] }}>{t('play_all')}</Text>
       </Button>
-      <Button onPress={back} style={{
-        ...styles.controlBtn,
-        ...(wear.enabled ? { borderRadius: wear.pillRadius, backgroundColor: theme['c-primary-background'], minHeight: wear.touchTarget, flexDirection: 'row', alignItems: 'center', paddingTop: 6, paddingBottom: 6 } : null),
-      }}>
+      <Button onPress={back} style={styles.controlBtn}>
         <Text style={{ ...styles.controlBtnText, color: theme['c-button-font'] }}>{t('back')}</Text>
       </Button>
     </View>

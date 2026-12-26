@@ -48,11 +48,6 @@ declare global {
       'common.shareType': 'system' | 'clipboard'
 
       /**
-       * husk 定制：界面风格。default 为原样式；wear_m3 为 Wear M3 风格分支
-       */
-      'common.uiStyle': 'default' | 'wear_m3'
-
-      /**
        * 是否同意软件协议
        */
       'common.isAgreePact': boolean

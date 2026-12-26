@@ -10,7 +10,6 @@ import { createStyle } from '@/utils/tools'
 // import { useSettingValue } from '@/store/setting/hook'
 import { useTheme } from '@/store/theme/hook'
 import { useSettingValue } from '@/store/setting/hook'
-import { useWearM3Tokens } from '@/utils/wearM3'
 
 
 export default memo(({ isHome = false }: { isHome?: boolean }) => {
@@ -18,20 +17,9 @@ export default memo(({ isHome = false }: { isHome?: boolean }) => {
   const { keyboardShown } = useKeyboard()
   const theme = useTheme()
   const autoHidePlayBar = useSettingValue('common.autoHidePlayBar')
-  const wear = useWearM3Tokens()
 
   const playerComponent = useMemo(() => (
-    <View style={{
-      ...styles.container,
-      backgroundColor: wear.enabled ? theme['c-primary-background'] : theme['c-content-background'],
-      borderRadius: wear.enabled ? wear.cardRadius : undefined,
-      borderTopLeftRadius: wear.enabled ? wear.cardRadius : 6,
-      borderTopRightRadius: wear.enabled ? wear.cardRadius : 6,
-      marginHorizontal: wear.enabled ? wear.gap : 0,
-      marginBottom: wear.enabled ? wear.gap : 0,
-      paddingVertical: wear.enabled ? 6 : 5,
-      paddingLeft: wear.enabled ? 8 : 5,
-    }}>
+    <View style={{ ...styles.container, backgroundColor: theme['c-content-background'] }}>
       <Pic isHome={isHome} />
       <View style={styles.center}>
         <Title isHome={isHome} />
@@ -44,7 +32,7 @@ export default memo(({ isHome = false }: { isHome?: boolean }) => {
         <ControlBtn />
       </View>
     </View>
-  ), [theme, isHome, wear.enabled, wear.cardRadius, wear.gap])
+  ), [theme, isHome])
 
   // console.log('render pb')
 
